@@ -148,5 +148,12 @@ async function folder (files) {
 $('file').addEventListener('change', async () => { const [f] = $('file').files; if (f === undefined) return; $('log').textContent = ''; log(JSON.stringify(await run(f), null, 1)); });
 $('folder').addEventListener('change', () => folder($('folder').files));
 $('self').addEventListener('click', builtIn);
-if (new URLSearchParams(location.search).has('auto')) builtIn().catch((e) => { document.title = 'SMOKE_FAIL'; log(String(e.stack)); console.error(e); });
-else $('log').textContent = 'ready\n';
+if (new URLSearchParams(location.search).has('auto')) {
+  builtIn().catch(async (e) => {
+    document.title = 'SMOKE_FAIL'; log(String(e.stack)); console.error(e);
+    // a run that throws still reports, with what it logged so far
+    if ($('send').checked || new URLSearchParams(location.search).has('send')) {
+      await fetch('../report', { method: 'POST', body: `SMOKE_ERROR ${JSON.stringify({ agent: navigator.userAgent, error: String(e?.stack ?? e), log: $('log').textContent.slice(-4000) })}` }).catch(() => {});
+    }
+  });
+} else $('log').textContent = 'ready\n';
