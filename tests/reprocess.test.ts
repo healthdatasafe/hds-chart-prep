@@ -30,8 +30,10 @@ for (const name of FIXTURES) {
       assert.equal(payload.original, check.mesh);
       assert.deepEqual([payload.original.picture.width, payload.original.picture.height], [picture.width, picture.height]);
 
-      // full resolution: as many pixels per column as the original
-      assert.ok(Math.abs(payload.pxPerColumn - pitchOf(gridFromMesh(check.mesh, picture)).col) < 0.5);
+      // full resolution: at least as many pixels per column as the original, its widest column
+      const pitch = pitchOf(gridFromMesh(check.mesh, picture)).col;
+      assert.ok(payload.pxPerColumn >= pitch - 0.5 && payload.pxPerColumn < pitch * 1.3, `${payload.pxPerColumn} for ${pitch}`);
+      if (deg === 0) assert.ok(Math.abs(reprocess(picture, check.mesh, { scale: 'median' }).payload.pxPerColumn - pitch) < 0.5);
 
       // upright: the copied search, run again on it, turns nothing and finds the lattice
       const back = jpegRound(image);

@@ -42,17 +42,19 @@ const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 
 /**
  * `page`: the original as displayed, at its own size. Throws without a located grid: a turn is never guessed. The payload is not
- * complete before the host has written `picture.sha256`.
+ * complete before the host has written `picture.sha256`. By default no column and no line has fewer pixels than in `page`
+ * (`scale: 'max'`), unless the output's long side would be over `maxSide` (4000): `capped` is then the factor applied, else 1.
  */
-export function reprocess (page: Raster, from: MeshPayload | Located, options: RectifyOptions = {}): { image: Raster; payload: ReprocessedPayload } {
+export function reprocess (page: Raster, from: MeshPayload | Located, options: RectifyOptions = {}): { image: Raster; payload: ReprocessedPayload; capped: number } {
   const located = typeof from === 'object' && from !== null && 'grid' in from ? from : null;
   if (located !== null && 'refused' in located.grid) throw new NotLocated(located.grid.detail);
   const mesh = located !== null ? meshJson(located.grid as Grid, { width: page.width, height: page.height }, located.decoder, located.pose) : from as MeshPayload;
   if (fits(mesh, page) === 'mismatch') throw mismatch(mesh, page);
   const nodes = mesh.nodes.map((row) => row.map(([x, y]) => [x * page.width, y * page.height] as Pt));
-  const { image, xs, ys } = warp(page, nodes, { margin: options.margin ?? 3, maxSide: options.maxSide ?? 4000 });
+  const { image, xs, ys, capped } = warp(page, nodes, { margin: options.margin ?? 3, maxSide: options.maxSide ?? 4000, scale: options.scale ?? 'max' });
   return {
     image,
+    capped,
     payload: {
       v: 1,
       kind: 'hds-chart-reprocessed',

@@ -4,14 +4,24 @@ import { sample } from './core/raster.ts';
 import type { Pt, Raster } from './core/raster.ts';
 import { dist, median, nodesOf } from './geometry.ts';
 
+/**
+ * The size of a column, and of each line's height, in the output: `max` (the default) the widest the column is anywhere on the grid,
+ * so that no part of it has fewer pixels than in the picture; `median` the middle one, which shrinks the parts of the chart nearer the
+ * camera; a number from 0 to 1, that quantile of them (0.95: the 95th percentile).
+ */
+export type Scale = 'median' | 'max' | number;
 export interface RectifyOptions {
   /** Strip kept around the grid, in columns. */
   margin?: number;
   /** Longest side of the output; 0 = the picture's own resolution. */
   maxSide?: number;
+  scale?: Scale;
 }
-/** `xs`, `ys`: the lattice in pixels of `image` (RGBA), its first and last values the edges of the strip. */
-export interface Rectified { image: Raster; xs: number[]; ys: number[] }
+/**
+ * `xs`, `ys`: the lattice in pixels of `image` (RGBA), its first and last values the edges of the strip. `capped`: the factor `maxSide`
+ * applied, 1 when it did not.
+ */
+export interface Rectified { image: Raster; xs: number[]; ys: number[]; capped: number }
 
 /** The point past `p`, seen from `q`, by `length`. */
 function past (p: Pt, q: Pt, length: number): Pt {
@@ -30,12 +40,33 @@ export function grown (nodes: Pt[][], margin: number): { nodes: Pt[][]; pitch: n
 /** Samples a side per output pixel when the output is smaller than the picture: their mean is the area's. */
 const fineness = (k: number): number => Math.min(4, Math.ceil(1 / k - 1e-9));
 
+/** The `q` quantile of `a`, between its values: 0.5 is the median. */
+export function quantile (a: number[], q: number): number {
+  const s = [...a].sort((x, y) => x - y); const at = q * (s.length - 1); const i = Math.floor(at);
+  return i + 1 < s.length ? s[i] + (s[i + 1] - s[i]) * (at - i) : s[i];
+}
+
+/**
+ * The output's column width and line heights, in pixels of the picture: per axis the chosen quantile of the widths each column has along
+ * every line, and of the heights each line has across every column.
+ */
+export function latticeSize (nodes: Pt[][], scale: Scale = 'max'): { pitch: number; heights: number[] } {
+  const q = scale === 'median' ? 0.5 : scale === 'max' ? 1 : scale;
+  if (!(q >= 0 && q <= 1)) throw new RangeError(`scale ${scale}`);
+  return {
+    pitch: quantile(nodes.flatMap((row) => row.slice(1).map((p, c) => dist(p, row[c]))), q),
+    heights: nodes.slice(1).map((row, r) => quantile(row.map((p, c) => dist(p, nodes[r][c])), q))
+  };
+}
+
 /** `nodes` in pixels of `page`, in any turn: the output is upright when the nodes are in the chart's own order. */
 export function warp (page: Raster, nodes: Pt[][], options: RectifyOptions = {}): Rectified {
   const margin = options.margin ?? 1.5; const maxSide = options.maxSide ?? 0;
-  const cols = nodes[0].length - 1; const { nodes: mesh, pitch, strip: M } = grown(nodes, margin);
-  const heights = nodes.slice(1).map((row, r) => median(row.map((p, c) => dist(p, nodes[r][c]))));
-  const long = Math.max((cols + 2 * margin) * pitch, heights.reduce((a, b) => a + b, 0) + 2 * margin * pitch);
+  const cols = nodes[0].length - 1; const { nodes: mesh } = grown(nodes, margin);
+  const { pitch, heights } = latticeSize(nodes, options.scale);
+  // the strip is `margin` columns of the output: that is how the way back (original.ts) finds it
+  const M = margin * pitch;
+  const long = Math.max((cols + 2 * margin) * pitch, heights.reduce((a, b) => a + b, 0) + 2 * M);
   const k = maxSide > 0 ? Math.min(1, maxSide / long) : 1;
   const xs = [0]; for (let c = 0; c <= cols; c++) xs.push((M + c * pitch) * k); xs.push(xs[cols + 1] + M * k);
   const ys = [0, M * k]; for (const h of heights) ys.push(ys[ys.length - 1] + h * k); ys.push(ys[ys.length - 1] + M * k);
@@ -44,7 +75,7 @@ export function warp (page: Raster, nodes: Pt[][], options: RectifyOptions = {})
   const { width: w, height: h, channels: ch, data: d } = page;
   const q1 = ch === 1 ? 0 : 1; const q2 = ch === 1 ? 0 : 2;
   const n = fineness(k);
-  if (n > 1) return { image: averaged(page, mesh, xs, ys, W, H, n), xs, ys };
+  if (n > 1) return { image: averaged(page, mesh, xs, ys, W, H, n), xs, ys, capped: k };
   let r = 0;
   for (let y = 0; y < H; y++) {
     while (r + 2 < ys.length && y + 0.5 >= ys[r + 1]) r++;
@@ -69,7 +100,7 @@ export function warp (page: Raster, nodes: Pt[][], options: RectifyOptions = {})
       }
     }
   }
-  return { image: { width: W, height: H, channels: 4, data: out }, xs, ys };
+  return { image: { width: W, height: H, channels: 4, data: out }, xs, ys, capped: k };
 }
 
 /** The same, each output pixel the mean of n by n samples. Outside the page: white. */

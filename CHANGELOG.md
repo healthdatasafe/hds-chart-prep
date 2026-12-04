@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 (2026-12-04)
+
+- The reprocessed picture no longer has fewer pixels than the original anywhere on the grid. A column's width in it was the median of
+  the chart's columns, so on a picture taken at an angle the columns nearer the camera were shrunk; it is now the widest column, and
+  each line's height the tallest of that line (`scale: 'max'`, the default of `reprocess` and `rectify`). `scale: 'median'` gives the
+  former picture, a number from 0 to 1 that quantile (0.95: the 95th percentile). The 4000 px cap stays: `reprocess` returns `capped`,
+  the factor it applied (1 when none). The strip around the grid is three columns of the output, as before.
+- `finishReprocessed` encodes at quality 0.95 by default: the picture is already one encode away from the original. Over
+  `maxBytes` it is encoded once more at 0.85, as before.
+- The pure entry exports `validMesh` and `validLattice`, and the codes as frozen lists: `CHECK_CODES`, `MESSAGE_CODES`,
+  `PAYLOAD_KINDS`; the `MessageCode` and `Scale` types.
+
 ## 0.1.1 (2026-12-04)
 
 - `decodeForCheck` no longer lets the canvas scale a picture to the work size: one browser's scaler put a chart's lines a row off, and a

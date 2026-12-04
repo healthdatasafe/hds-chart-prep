@@ -62,6 +62,11 @@ if (checked.mesh !== undefined) {
 - **Time.** The check stops by itself after `budgetMs` (5000); 300 ms later at most the client ends the worker. `reprocess` has no
   limit of its own: give it a signal (`AbortSignal.timeout(6000)`), which ends the worker too. The next call makes a new one. The budget
   counts from the call's turn, a signal from when it was made.
+- **The reprocessed picture, and its size.** Draw it from the canvas the original is encoded from. No column and no line of it has fewer
+  pixels than in that canvas (`scale: 'max'`, the default; the long side is capped at 4000 px, and `capped` says when that bit), and
+  `finishReprocessed` encodes it at quality 0.95: it is already one encode away from the original. From an original of 3000 px at q 0.88, expect
+  about 1.7 times the original's bytes, 2 MB at most. Give `maxBytes: 4e6` (over it, once more at 0.85, then the mesh alone) and keep the three files under
+  5 MB.
 - **The sha256 of the final file.** `finishReprocessed` writes it in the payload before the payload becomes a file. A host that encodes
   the image itself must do so (`payload.picture.sha256`, of the bytes that are uploaded): without it a server refuses the payload.
 - **No answer is not a block.** `checkPicture` always resolves, but for the host's own abort. `not-run` comes with `why`: `unsupported` (no
@@ -93,6 +98,11 @@ measure: when several sides are cut it may be another of them.
 ## On a server
 
 Every helper takes payloads as received: a malformed one is a `mismatch`, or a `MeshMismatch` thrown, never a crash.
+
+**Validators and codes.** `validMesh(p)` and `validLattice(p)` say whether a received object is a well-formed payload of a version this
+library reads (types, counts, ranges; nothing allocated by what it claims); the helpers below call them first. `CHECK_CODES` (a report's
+`checks`, in their order), `MESSAGE_CODES` (its `messages`, and the keys of the texts) and `PAYLOAD_KINDS` (`hds-chart-mesh`,
+`hds-chart-reprocessed`) are the same codes as frozen lists, to check a received value against at run time.
 
 **Versions.** A payload's `v` says its shape, and the shape of a version never changes: version 1 is closed, with its fields and no other (a
 field that is not of it is a `mismatch`). A new field is a new `v`. A reader refuses a `v` it does not know, and reads the original; a

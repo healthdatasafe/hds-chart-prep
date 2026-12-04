@@ -160,18 +160,18 @@ test('the files to upload: the sha256 is in the payload that becomes a file, and
   assert.equal(checkLattice(result.payload, page, { sha256 }), 'mismatch');
 });
 
-test('too large: once more at 0.85, then the mesh of the original alone', async () => {
+test('quality 0.95 by default; too large: once more at 0.85, then the mesh of the original alone', async () => {
   const result = made(); const size = async (quality: number): Promise<number> => ((await finishReprocessed(result, { quality })).blob as Blob).size;
-  const [a, b] = [await size(0.9), await size(0.85)];
+  const [a, b] = [await size(0.95), await size(0.85)];
   const run = async (options: object): Promise<[number[], boolean, string]> => { Canvas.qualities = []; const r = await finishReprocessed(result, options); return [Canvas.qualities, r.blob !== undefined, (JSON.parse(await r.json.text()) as { kind: string }).kind]; };
-  assert.deepEqual(await run({ maxBytes: a }), [[0.9], true, 'hds-chart-reprocessed']);
-  assert.deepEqual(await run({ maxBytes: a - 1 }), [[0.9, 0.85], true, 'hds-chart-reprocessed']);
+  assert.deepEqual(await run({ maxBytes: a }), [[0.95], true, 'hds-chart-reprocessed']);
+  assert.deepEqual(await run({ maxBytes: a - 1 }), [[0.95, 0.85], true, 'hds-chart-reprocessed']);
   // the file that is given is the second one: so is the sha256
   const second = await finishReprocessed(result, { maxBytes: a - 1 });
   assert.ok(second.blob !== undefined && second.blob.size === b);
   const of = createHash('sha256').update(new Uint8Array(await second.blob.arrayBuffer())).digest('hex');
   assert.deepEqual([second.payload.picture.sha256, (JSON.parse(await second.json.text()) as ReprocessedPayload).picture.sha256], [of, of]);
-  assert.deepEqual(await run({ maxBytes: b - 1 }), [[0.9, 0.85], false, 'hds-chart-mesh']);
+  assert.deepEqual(await run({ maxBytes: b - 1 }), [[0.95, 0.85], false, 'hds-chart-mesh']);
   assert.deepEqual(await run({ maxBytes: 10, quality: 0.8 }), [[0.8], false, 'hds-chart-mesh']);
   assert.deepEqual((await finishReprocessed(result, { maxBytes: 10 })).payload, result.payload.original);
 });

@@ -5,7 +5,7 @@ import type { ReprocessedPayload } from '../reprocess.ts';
 import { canvas, free, sha256Of } from './decode.ts';
 import type { Ctx } from './decode.ts';
 
-/** `maxBytes`: of the encoded picture. */
+/** `quality`: JPEG, 0.95 by default: the picture is already a second encode of the original. `maxBytes`: of the encoded picture. */
 export interface FinishOptions { quality?: number; maxBytes?: number; signal?: AbortSignal }
 /** `blob`: the reprocessed picture; none when it could not be made or is too large, and `payload` is then the original's mesh alone. `json`: the payload as a file. */
 export interface Finished { blob?: Blob; json: Blob; payload: ReprocessedPayload | MeshPayload }
@@ -24,7 +24,7 @@ async function encoded (ctx: Ctx, quality: number): Promise<Blob | null> {
  * context. Rejects only on `signal`.
  */
 export async function finishReprocessed (result: { image: Rgba; payload: ReprocessedPayload }, options: FinishOptions = {}): Promise<Finished> {
-  const { quality = 0.9, maxBytes = Infinity, signal } = options; const { image } = result;
+  const { quality = 0.95, maxBytes = Infinity, signal } = options; const { image } = result;
   const file = (payload: Finished['payload'], blob?: Blob): Finished => ({ ...(blob === undefined ? {} : { blob }), json: new Blob([JSON.stringify(payload)], { type: 'application/json' }), payload });
   signal?.throwIfAborted();
   let ctx: Ctx | null = null; let blob: Blob | null = null; let sha256 = '';
