@@ -1,0 +1,21 @@
+/** The code that finds and reads each template, by its id. */
+import { stickerOf } from './core/cells.ts';
+import { chartLike } from './core/chart-like.ts';
+import { cellQuad, findGrid } from './core/grid.ts';
+import type { Grid, GridRefusal } from './core/grid.ts';
+import type { Raster } from './core/raster.ts';
+import { FC_35X6, UnknownTemplate } from './template.ts';
+
+export interface TemplateEngine {
+  findGrid: (raster: Raster) => Grid | GridRefusal;
+  chartLike: typeof chartLike;
+  stickerOf: typeof stickerOf;
+  cellQuad: typeof cellQuad;
+}
+
+const ENGINES: Record<string, TemplateEngine> = { [FC_35X6.id]: { findGrid, chartLike, stickerOf, cellQuad } };
+
+export function engineOf (template: { id: string }): TemplateEngine {
+  if (!Object.hasOwn(ENGINES, template.id)) throw new UnknownTemplate(template.id);
+  return ENGINES[template.id];
+}

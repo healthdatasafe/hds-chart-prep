@@ -1,0 +1,193 @@
+/** The whole check of one picture, in one pass. */
+import { gray, shrink } from './core/raster.ts';
+import type { Grid, GridRefusal } from './core/grid.ts';
+import type { Raster } from './core/raster.ts';
+import { cellMap } from './cell-map.ts';
+import type { CellMap } from './cell-map.ts';
+import { engineOf } from './engine.ts';
+import { gridFacts } from './facts.ts';
+import { gates, pagePaper } from './gates.ts';
+import { apply, nodesOf, pictureSide, skewOf, toPicture } from './geometry.ts';
+import type { Pose } from './geometry.ts';
+import { meshJson } from './mesh.ts';
+import type { MeshPayload } from './mesh.ts';
+import { estimateTilt, preRotate } from './orient.ts';
+import { rectify } from './rectify.ts';
+import type { RectifyOptions } from './rectify.ts';
+import { reportOf } from './report.ts';
+import type { CheckCode, Known, Level, QualityReport } from './report.ts';
+import { FC_35X6 } from './template.ts';
+import type { Template } from './template.ts';
+import { DEFAULT_BUDGET_MS, thresholdsWith } from './thresholds.ts';
+import type { Thresholds } from './thresholds.ts';
+
+export interface AssessOptions {
+  template?: Template;
+  /** The picture that will be uploaded, as displayed. Default: the raster's own size. */
+  picture?: MeshPayload['picture'];
+  /** A raster longer than this is shrunk first. Default 1700; 0 = never. */
+  workSide?: number;
+  /** Already located: the search is not run again. */
+  located?: Grid | GridRefusal;
+  /** Budget in ms for the whole check; 0 = none. Default 5000. */
+  budgetMs?: number;
+  thresholds?: Partial<Thresholds>;
+  policy?: Partial<Record<CheckCode, Level>>;
+  /** Clock. Default performance.now. */
+  now?: () => number;
+}
+export interface CheckOptions extends AssessOptions {
+  cells?: 'none' | 'stickers';
+  prefill?: boolean;
+  /** Search again on a rotated copy when the plain search refuses. Default true. */
+  autoRotate?: boolean;
+  preview?: RectifyOptions | false;
+  decoder?: MeshPayload['work']['decoder'];
+}
+export interface CheckResult { report: QualityReport; mesh?: MeshPayload; cells?: CellMap; preview?: { width: number; height: number; data: Uint8ClampedArray } }
+export type Stage = 'cheap' | 'grid' | 'gates' | 'cells' | 'preview';
+
+/** Time of a full search over the time of one grey conversion of the same raster. */
+const SEARCH_PER_PROBE = 180;
+
+/** The grid of a raster in one of its four quarter turns, or a refusal. The raster is not shrunk here. */
+export function locate (raster: Raster, options: { template?: Template } = {}): Grid | GridRefusal {
+  return engineOf(options.template ?? FC_35X6).findGrid(raster);
+}
+
+/** `missed`: a second search was called for and not run. `refusedAt`: the second search, refused too. */
+interface Turned { located: Grid | GridRefusal; pose?: Pose; estimateDeg?: number; missed?: true; refusedAt?: { image: Raster; refusal: GridRefusal } }
+
+/** How much of the picture there must be beside the grid's own start, in columns, for it to be the chart's. */
+const LEFT_MARGIN = 0.6;
+
+/**
+ * A grid found on a rotated copy, short of columns: the copied search wants room beside it, and the copy's white corners are room
+ * enough. So the room is asked for in the picture itself.
+ */
+export function cutByEdge (g: Grid, pose: Pose, cols: number): GridRefusal | null {
+  if (g.cols >= cols) return null;
+  const map = toPicture(g, pose);
+  const inside = nodesOf(g).every(([p, q]) => {
+    const [u, v] = apply(map, [p[0] + (p[0] - q[0]) * LEFT_MARGIN, p[1] + (p[1] - q[1]) * LEFT_MARGIN]);
+    return u >= 0 && u <= 1 && v >= 0 && v <= 1;
+  });
+  return inside ? null : { refused: 'partial-grid', detail: `${g.cols} columns, left edge not visible in the picture`, side: pictureSide(g, 'left', pose) };
+}
+
+/**
+ * After a refusal of the plain search: rotate by the tilt and search; refused again, two more angles beside it; then once more by
+ * what the mesh found says is left.
+ */
+export function searchRotated (work: Raster, plain: GridRefusal, search: (r: Raster) => Grid | GridRefusal, cols: number, t: Thresholds, allowed: () => boolean): Turned {
+  const find = ({ image, pose }: { image: Raster; pose: Pose }): Grid | GridRefusal => { const g = search(image); return 'refused' in g ? g : cutByEdge(g, pose, cols) ?? g; };
+  const tilt = estimateTilt(work);
+  if (tilt === null) return { located: plain };
+  const estimateDeg = tilt.deg;
+  if (Math.abs(tilt.deg) < t.tiltMin) return { located: plain, estimateDeg };
+  if (!allowed()) return { located: plain, estimateDeg, missed: true };
+  const sign = tilt.residual < 0 ? -1 : 1;
+  let refusal = plain; let refusedAt: Turned['refusedAt'];
+  for (const deg of [tilt.deg, tilt.deg + sign * t.tiltStep, tilt.deg - sign * t.tiltStep]) {
+    if (refusedAt !== undefined && !allowed()) break;
+    const first = preRotate(work, -deg); const a = find(first);
+    if ('refused' in a) {
+      refusedAt ??= { image: first.image, refusal: a };
+      // it says more only when the plain search saw nothing
+      if (refusal.refused === 'no-grid' && a.refused === 'partial-grid') refusal = a;
+      continue;
+    }
+    const rest = skewOf(a).tilt;
+    if (Math.abs(rest) >= t.refineMin && allowed()) {
+      const second = preRotate(work, -deg - rest); const b = find(second);
+      if (!('refused' in b) && b.quality >= a.quality && b.cols >= a.cols && b.rows >= a.rows) return { located: b, pose: second.pose, estimateDeg };
+    }
+    return { located: a, pose: first.pose, estimateDeg };
+  }
+  return { located: refusal, estimateDeg, refusedAt };
+}
+
+/** The time of one `gray` in ms: the middle of three samples, each as many runs as take 8 ms (a few at most). */
+function probeOf (work: Raster, now: () => number): { ms: number; grey: Uint8Array } {
+  let grey: Uint8Array = new Uint8Array(0);
+  const samples = [0, 1, 2].map(() => {
+    const from = now(); let runs = 0; let spent = 0;
+    do { grey = gray(work); runs++; spent = now() - from; } while (spent < 8 && runs < 10);
+    return spent / runs;
+  });
+  return { ms: samples.sort((x, y) => x - y)[1], grey };
+}
+
+export function runCheck (raster: Raster, options: CheckOptions = {}, onStage: (stage: Stage, partial: CheckResult) => void = () => {}): CheckResult {
+  const now = options.now ?? (() => performance.now()); const t0 = now();
+  const template = options.template ?? FC_35X6; const engine = engineOf(template); const thresholds = thresholdsWith(options.thresholds);
+  const picture = options.picture ?? { width: raster.width, height: raster.height };
+  const budgetMs = options.budgetMs ?? DEFAULT_BUDGET_MS; const workSide = options.workSide ?? 1700;
+  const left = (): number => (budgetMs === 0 ? Infinity : budgetMs - (now() - t0));
+  const work = workSide === 0 ? raster : shrink(raster, workSide).image;
+
+  const { ms: probe, grey } = probeOf(work, now);
+  const known: Known = { template, thresholds, policy: options.policy, picture: { width: picture.width, height: picture.height }, work: { width: work.width, height: work.height }, paper: pagePaper(grey), ms: { total: 0, probe } };
+  const result: CheckResult = { report: undefined as unknown as QualityReport };
+  const stage = (name?: Stage): void => {
+    known.ms.total = now() - t0;
+    result.report = reportOf(known);
+    if (name !== undefined) onStage(name, { ...result });
+  };
+  stage('cheap');
+  if (result.report.verdict === 'block') return result;
+
+  const predicted = SEARCH_PER_PROBE * probe;
+  if (options.located === undefined && predicted > left()) {
+    known.stopped = { ms: now() - t0 + predicted, budgetMs };
+    stage();
+    return result;
+  }
+  let a = now();
+  // what a search takes, learnt as they run: the prediction may be short on a busy device
+  let cost = predicted;
+  const find = (r: Raster): Grid | GridRefusal => { const from = now(); const g = engine.findGrid(r); cost = Math.max(cost, now() - from); return g; };
+  let turned: Turned = { located: options.located ?? find(work) };
+  if ('refused' in turned.located && options.located === undefined && options.autoRotate !== false) {
+    turned = searchRotated(work, turned.located, find, template.cols, thresholds, () => cost <= left());
+  }
+  const { located, pose } = turned;
+  known.estimateDeg = turned.estimateDeg;
+  if ('refused' in located) {
+    known.refusal = located;
+    if (turned.missed === true) known.stopped = { ms: now() - t0 + cost, budgetMs };
+    else if (turned.refusedAt !== undefined && Math.abs(turned.estimateDeg ?? 0) >= thresholds.tiltBlock) {
+      known.tilted = turned.refusedAt.refusal;
+      known.chart = engine.chartLike(turned.refusedAt.image, turned.refusedAt.refusal).verdict;
+    } else if (located.refused === 'no-grid') known.chart = engine.chartLike(work, located).verdict;
+    known.ms.grid = now() - a;
+    stage('grid');
+    return result;
+  }
+  known.ms.grid = now() - a;
+  known.grid = gridFacts(located, picture, pose);
+  result.mesh = meshJson(located, picture, options.decoder, pose);
+  stage('grid');
+
+  a = now();
+  known.gates = gates(located, gray(located.page), thresholds.minContrast);
+  known.ms.gates = now() - a;
+  stage('gates');
+  if (options.cells !== 'none') {
+    a = now();
+    result.cells = cellMap(located, { prefill: options.prefill, pxPerColumnWork: known.grid.pxPerColumnWork, pose, thresholds: options.thresholds });
+    known.ms.cells = now() - a;
+    stage('cells');
+  }
+  if (options.preview !== undefined && options.preview !== false) {
+    const { image } = rectify(located, options.preview);
+    result.preview = { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data.buffer) };
+    stage('preview');
+  }
+  return result;
+}
+
+/** The report alone, the plain search only. */
+export function assess (raster: Raster, options: AssessOptions = {}): QualityReport {
+  return runCheck(raster, { ...options, cells: 'none', autoRotate: false, preview: false }).report;
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hds-chart-prep smoke</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; max-width: 1200px; }
+  label, button { margin-right: 12px; }
+  canvas { max-width: 100%; height: auto; border: 1px solid #8886; display: block; margin: 8px 0 16px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>hds-chart-prep smoke</h1>
+<p>
+  <label>One picture <input type="file" id="file" accept="image/*"></label>
+  <label>A folder <input type="file" id="folder" webkitdirectory multiple></label>
+  <button id="self">Run the built-in set</button>
+  <label><input type="checkbox" id="send"> Send the numbers to this server</label>
+</p>
+<p>Pictures stay in this page. A folder gives counts only.</p>
+<pre id="log">loading</pre>
+<h2>The picture, and the lattice found</h2>
+<canvas id="found"></canvas>
+<h2>Reprocessed</h2>
+<canvas id="done"></canvas>
+<script type="module" src="../dist/smoke.js"></script>
+</body>
+</html>

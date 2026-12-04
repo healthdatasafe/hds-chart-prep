@@ -1,0 +1,156 @@
+{
+  "source": "the engine it was extracted from",
+  "commit": "c964878fbdf326f6f1b456dd4de906946c5e2a02",
+  "files": {
+    "cells.ts": {
+      "lerp": "d028c371669f13c88ae54a799690dd5c002a39d68933125f8819dbea3ab8fd76",
+      "inset": "b903cbe224cf17a8172905c840fb3f0f54a8b6a00b5103961b07912935e7e7c1",
+      "side": "f70c264f4b18af9865746c729b84cc7aaa35ff2ba373a002e2da3dceeb9910a0",
+      "descriptionCrop": "7a41aea9f779d711a8d5a2f7da2f7b9757cc25a891ec59d9fb59a1256741a073",
+      "stampCrop": "7e2f478fd530162997f4dd446d8d5f3efd9eec1620dbcae84d6f1db4c1d344f8",
+      "hsv": "5666f342894d83b5fa6cc3b072e930a04115e36ef164f022ab911b5f77e9f9bc",
+      "paperNear": "74e9b6c07238f71436736bcb2e33ead301d325bcac82d238652601ca669af0b3",
+      "offColour": "51d804245dd4cc2f22d9dddbf018997911b13a59e0fc4981dd663b0b1c0c153f",
+      "OFF": "e04ea99cb218bc5ebd8bb6758ed26ce951ea32c455728c6d646be4001cab5d56",
+      "stickerOf": "dd25342b4f35c87ab6215c5fd36123e998a72eb2afdbac3be51b4fc547afe646"
+    },
+    "chart-like.ts": {
+      "ChartLike": "e44e4e06c3ece52bb00ad46f220c77fd90d4b161b82e445ea0ff1a2ce54c478f",
+      "ChartLikeResult": "f0a80ef755c7503f6fe2acb5990f58ac402826c4ba0a390d58f72acb28e5fb93",
+      "CHART_LINES": "6535ba88253c9b815435ffbbe4afeb718c27e134f1d0aa48055bc557c752f0a7",
+      "CHART_CROSS": "5e7953f714ef7c8ac60ef56ab8322e2232ef78f633a5ab8c84f82c9999c73119",
+      "DOUBT_LINES": "dbf86007505ddcf56919a399f52b286d584f3ff0e6b7630e76bdc57f9535450f",
+      "DOUBT_RAW": "60afaf02a19a1f303d4e3b1961c8fbc1a8330fecbacd60112ed7060b7cfbaa30",
+      "DOUBT_CROSS": "3229fdfec9a0e98e7a612737133213970ee293d4e2738e1dc624a93f8ec28a22",
+      "TABLE_ALONG": "21670e585b39591deb5d7d5ac9d1cd0796ac72c26e53ff4cbfdeb2a67de9b276",
+      "TABLE_ALONG_GRAY": "e7b9ace87f80eb61099a2173c173262c3c597fb69b631441a4b93d6b08806b05",
+      "MARK_WEEK": "e3fdad7e324a87b55225359a119e7b3e5dae6c2be66e40161e38e23ae20f23b4",
+      "MARK_SQUARES": "309dafa74576ce78615c5c958864a585a0b9653dc9084fb5b87d616dba3384b5",
+      "MARK_COLOUR": "13bcc399d1dbec04b41f6f7a847013ef8a730199f0bd9ad7934b40aba67cbf9c",
+      "ChartLikeFeatures": "7b3c3fc600eca16a72b198494d85df01046f999af43c13d796772f199997ca75",
+      "xAt": "6b2304e7367f47258d285c02e06590375f15732b7c29f716f1bb7d1764016fd8",
+      "median": "7615458b1454bf84d900bbcfbf0f427cc92f985b4ff9eec7b266805f6e16a458",
+      "weekSpecificity": "e8b40162fb2d2cccaad63a59212626b0864ffd1896e85b07b94efeb1e91f52e2",
+      "alongShare": "5e5d1fd2efd40fc2b3ca83eaa2b588dc4e248a0cfd0ed2682e841c2cfe4ddf31",
+      "colourOf": "f8527c4c261261082c4e164a0c8fcb0b0b722a6b22148b984709e10d1ebfc81e",
+      "chartLikeFeatures": "73e2b22dd87c219ed09a01792903cd8ac2050d0b4398e1c08266104539f43e37",
+      "chartLike": "aefa08a1f83abfa3149de7c37f184fb6cca530a1f0a62ad8baf05486d2bc3378"
+    },
+    "grid.ts": {
+      "TEMPLATE": "586d092d21eb2a2e8c23c86b2c0fde8e4c05c9cd943ae39c9a02c94755469370",
+      "COLS": "c363dbd268a248286f0b1c3e17210942a3fc867315fed7f7055d87a20063e8af",
+      "ROWS": "a91627c01ba0424c77ce52e4d0ab451e3cbf8033f252714c46a04306d879498d",
+      "HLINES": "1af91e884ce3c27934db9df7d9715f25c9ffd22244eb47a4e99ba2b542ac86a7",
+      "Grid": "7adeed06a456bd92f0333f1c02bf7f37802cad7680ccc2f65f93db59d6dc6e4a",
+      "GridRefusal": "b790d0ac5b97f669488bf93345a67dfc0001b693eadf759c31d0cff713ee9832",
+      "Maps": "4ffc577ad6804e6281f9a4305bf6564d580f9d3cbbaeb055c9adb5b6a36d0213",
+      "inkOf": "305c56f3e85174afb5f962426f4956c0497e106d57e6bcb00099bf0951f3879a",
+      "runMask": "caa78af6ba0af232a98ae4befb8abb0ac1d18be324cb6b985a0e81fcbb3a9462",
+      "transpose": "4ea82316240d483bfde4d08a9f53fc64c84fce63dd05952985f3288e005c1848",
+      "mapsOf": "38a03a627e0815a721aa56afe893aa453a31d4b07c5ecc82afdd88b2128014e1",
+      "VLine": "bd9e8584c1641b9a189872c5b1242a639bb58df31dfd77832ad8610f7cdeb846",
+      "verticalLines": "3ea7b43e685ae70be985f659db89932d0ec86b6a50d728b9f6ff949b0a39e00f",
+      "xAt": "6b2304e7367f47258d285c02e06590375f15732b7c29f716f1bb7d1764016fd8",
+      "chain": "48761e69155cfd08d03a0353fc0f797201f73971c7f8a757eb9883e3bc46fc37",
+      "projective1d": "4856dcbba4baadc3dfb17e824ab548a2964d23e28f536501c6bf1e95e6d4fa65",
+      "solve3": "54c74540a6a04c1fef2df5b603933abb789d1414be4625a6bc0157b80e39290b",
+      "support": "c5c9be22bb65bbce6150cc44e69f6a7015a2edd7456229ff933aceeffb4f1b22",
+      "RowProfile": "2d91c755debda7c17c38cc0e72394072dc8c76db671658bb2030011c4e19917b",
+      "rowProfile": "e1b738d715e95f1053e010ae6f5c69691824aa23c291ebd76ac4fdacd88ab67f",
+      "peaks": "61a675fe8b73bb4adc35b8201f5e0e12728a9c0e390e481166ac2690c63974bd",
+      "RowModel": "1ce2d59cdfd64cd72a13dd8fd404e7dd3fc9fb4fa4d9174283c3c3a7cf8b4fa3",
+      "rowY": "a2e638ca67c0e82dc7ea5d39c589f71682009f8527b4f79fb53a952f276c09c0",
+      "fitRows": "f465b789fe2279c7d4a4ce167521f63e2a4e9468a38a4963ed9bebd4ad7a4255",
+      "stampContrast": "a08e038bd3fd592270fecc81098e945ed82dd393720621a0a87edc0d50a540ad",
+      "Candidate": "9cb3d1aec78f4090d7e1e3250e8de2758705a0f3db21a7e4f597f7fb71d7baf6",
+      "tryOrientation": "945dad9619fb2236cc8f3cb2b5adc33a38edc1053f64e2520fd55cc1de41099e",
+      "HEADER_NUMBERS_MIN": "873034088f3454651084bd948b30eed380f3b75ba73e7c006ef18b22566d8130",
+      "STAMP_CONTRAST_MIN": "87a6ed9d38631f7520a24782433e8815ecfcb6307fc69bb3c91d7674ea7ef3b0",
+      "OVER_TOP_MAX": "f8f205c6a1b1e252c33902abf56516e230d12e62420013356bfd5e0f58dd7426",
+      "NUM_X": "f1006b15aaefa203595d448d473037b3e9516674e82542adc49cc3d420f34cd6",
+      "NUM_Y": "d6a7d96aad9d9a0240ca72bbbdf81d06b8830453b77ec168d341a5d28a081814",
+      "NUM_CAP": "272cd0a844e7eeb15cc1cd8ab3874b9545747b774c01605dbbe237bd47dffbce",
+      "ONE_DIGIT": "b7c621cf4f774a992b48fc6c2452fb9b9b4cb38d79eb5270265175b61572f60e",
+      "NUM_MARGIN": "c5a1a6b730e9c127d8bf6e328a41bd5d5c55f0ee7ef68a8608c51dc53827b2dd",
+      "LABEL_ROWS": "a63d43c190265e46f5037c6ee289b91cc78e7d4fdb986c3e4c1d1f331f06f807",
+      "LABEL_OVER": "2edc010b026253423f79debf215c349dbf3547cad52d7d6438e820524552f42a",
+      "LABEL_ROWS_MIN": "87f9a663a1b3a3d8dda8bf0527c2bce1280cb3ec5e1f4579344551b025b79d70",
+      "NARROW_MIN": "c4e1191af80e59ab47d9c6d35b02403190bbf253ce201c8e7e5e329adc583ff7",
+      "NARROW": "41d9d6de8504f6470eae831f0aa5bfff0b196c75e18b5a2f5663ff384fb0340a",
+      "quadGray": "5857e0894179ae00d2e563540bfec41edb9c46bb85a5074183e675e24f81630d",
+      "numberWidths": "068438a97a2f073b784a74235819acb5f5cb2c820725394af89912dbeeacacb4",
+      "startCost": "9dacb4e1ebccff95540bc2b93dd6b04f1c349bd49ce580474721ea7ad2102573",
+      "numbersStart": "166b76215b4051942280d8d57ce4a97a187c76800d9813386ec804df3e4930b2",
+      "narrowNumbers": "3cb96636e365d822a0bf6e8b3364241ee38afd1a6372912bb56ffc9ca21c55d4",
+      "column7Label": "43231717fd36a9feaf3c2ce9eb4b35c5fddf3b8d45e6cd84b12130c1478b1250",
+      "PICTURE_SIDE": "16be1eb5afcf9dd4cbb9909250c1f6fb58247f02725c8c976587f09b670808aa",
+      "placed": "f1f1b341e56a5a14ef8b496ff7cbff30caa014112315385efd6307edb3df663d",
+      "findGrid": "61cd38a0870504e6504d6ddf610da4839f649cca68dc84ebf03d9121d3141ecc",
+      "cellQuad": "f5d3fa33b5e771c217566be6bc3a53ee99e783596375c05da48ff89f6a3b95b3"
+    },
+    "raster.ts": {
+      "Raster": "2e44b541932186a6016f6d2a0bc4d2549eabc59938db0830d2274b25efa69709",
+      "Mat3": "89ce8b54cc08babc8a071cc0aaf71b301610e8c2615879d6c7ee49a9cb231404",
+      "Pt": "856c3f100e377562975e52fe46d5be6edc3a696033ac32fd7c5704e102a792fb",
+      "gray": "833a9edca5da6099250f50262de207812702bc2ad97d154ae52c9404c6fad0ee",
+      "shrink": "4af09754c8c11399446255136221d28f72a0812d110d89b2f4a81a9d455cd0a8",
+      "rotate": "4abe746a6a2f77ea8f092c1ade898fccb6744f6b9c4c3501c597a4b1a5cede5b",
+      "applyH": "611f3841c96f964f3fd45f61369726a8a818424da516f92f956fc52718f043c4",
+      "invert3": "e677ae1e917c30230ec3207b4103840320933fd3da3bff4037850f184d742b8a",
+      "solve": "ca4ec1d476dd798cf0721c505865484dce7c5a99a6654d51f65df96d7a04e01e",
+      "fitH": "2622b4ce947d580c606408356b8f51817941ca00a656bfc6d7aa7c5b8a1165bf",
+      "mul": "1bee47e613feef5c56c38cf96ef9faaa0fa20402749cf4641e5a10fa78db3b03",
+      "sample": "6ca88a16595812cadf70ee705e7970a25dd6ae5f1a2c41754a44856413ed4ece",
+      "cropQuad": "b4801a655d4c67ff832c8226e7e32c1b8949049cde593d5f354299c6c0a67117"
+    },
+    "types.ts": {
+      "StickerColour": "30e294257eaa30b82f6e94f66fd66494fbf3ae455f017fb3ffaf0da1b396c538",
+      "Sticker": "cc8ddbfbfb0a04add31ef92de29fcb3f091db72e72e8fb9af105c4c48728b071"
+    }
+  },
+  "imports": {
+    "cells.ts": {
+      "./grid.ts": [
+        "cellQuad",
+        "Grid"
+      ],
+      "./raster.ts": [
+        "blank",
+        "cropQuad",
+        "gray",
+        "paste",
+        "Pt",
+        "Raster"
+      ],
+      "./types.ts": [
+        "Sticker"
+      ]
+    },
+    "chart-like.ts": {
+      "./grid.ts": [
+        "chain",
+        "findGrid",
+        "mapsOf",
+        "verticalLines",
+        "Maps",
+        "VLine"
+      ],
+      "./raster.ts": [
+        "rotate",
+        "shrink",
+        "Raster"
+      ]
+    },
+    "grid.ts": {
+      "./raster.ts": [
+        "gray",
+        "rotate",
+        "shrink",
+        "Pt",
+        "Raster"
+      ]
+    },
+    "raster.ts": {},
+    "types.ts": {}
+  }
+}

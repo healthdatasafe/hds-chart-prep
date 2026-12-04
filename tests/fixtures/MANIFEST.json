@@ -1,0 +1,6 @@
+{
+ "files": {
+  "tests/fixtures/hds-chart-prep.schema.json": "7b93d220af9e64724caca4f87558a6b69d65b56de2df77495dbe9b429b6e63f0",
+  "tests/golden/drawn.mesh.json": "d3533401dec71f8d3b7020d9b3472005150633d7daa5b54a27f156ef1ff1bd66"
+ }
+}

@@ -1,0 +1,88 @@
+{
+  "name": "hds-chart-prep",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-device check, turning and deskew of a picture of a 35-column chart, before its upload.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "main": "./js/index.js",
+  "types": "./js/index.d.ts",
+  "sideEffects": [
+    "./src/worker.ts",
+    "./js/worker.js",
+    "./dist/worker.min.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./js/index.d.ts",
+      "node": "./js/index.js",
+      "import": "./src/index.ts",
+      "default": "./js/index.js"
+    },
+    "./client": {
+      "types": "./js/client.d.ts",
+      "node": "./js/client.js",
+      "import": "./src/client.ts",
+      "default": "./js/client.js"
+    },
+    "./browser": {
+      "types": "./js/browser/index.d.ts",
+      "import": "./src/browser/index.ts",
+      "default": "./js/browser/index.js"
+    },
+    "./worker": {
+      "types": "./js/worker.d.ts",
+      "node": "./js/worker.js",
+      "import": "./src/worker.ts",
+      "default": "./js/worker.js"
+    },
+    "./messages": {
+      "types": "./js/messages/index.d.ts",
+      "node": "./js/messages/index.js",
+      "import": "./src/messages/index.ts",
+      "default": "./js/messages/index.js"
+    },
+    "./testing": {
+      "types": "./js/testing/index.d.ts",
+      "node": "./js/testing/index.js",
+      "import": "./src/testing/index.ts",
+      "default": "./js/testing/index.js"
+    },
+    "./worker.min.js": "./dist/worker.min.js",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "js",
+    "dist/worker.min.js",
+    "core.lock.json"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "bundle": "node scripts/bundle.mjs",
+    "prepare": "npm run build && npm run bundle",
+    "test": "node scripts/check-core.mjs && node scripts/check-public.mjs && node --test --test-force-exit --test-timeout=300000 \"tests/**/*.test.ts\"",
+    "fixtures": "node scripts/fixtures.mjs",
+    "manifest": "node scripts/check-public.mjs --manifest",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json",
+    "lint": "eslint .",
+    "check:public": "node scripts/check-public.mjs",
+    "check:size": "node scripts/size.mjs",
+    "smoke": "npm run bundle && node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pngjs": "^6.0.5",
+    "ajv": "^8.20.0",
+    "esbuild": "^0.25.12",
+    "eslint": "^10.16.0",
+    "jpeg-js": "^0.4.4",
+    "neostandard": "^0.14.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.9.0"
+  }
+}

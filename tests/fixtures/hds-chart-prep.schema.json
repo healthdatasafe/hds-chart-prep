@@ -1,0 +1,147 @@
+{
+  "title": "HDS clientData.hdsChartPrep",
+  "description": "On a chart photo (file/xds-v1) prepared on the device before its upload: the file name of each role, and how the check on the device ended. About the picture and the check: nothing of what is written or stuck on the chart, no free text, no measurement of the device. A reader that does not know v, or that this schema refuses, ignores the key and reads the first attachment. See documentation/DOCUMENTS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "lib",
+    "files"
+  ],
+  "properties": {
+    "v": {
+      "description": "The version of this shape and of its file names. A reader that does not know it ignores the key.",
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "lib": {
+      "description": "The library the app carries for this check, <name>@<version>; also when the check did not run. Never parsed for more than that; never a URL, a device name or a user name.",
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*@[0-9][0-9A-Za-z.+-]*$"
+    },
+    "files": {
+      "description": "The file name of each role; the names are fixed in v 1. A role counts only when exactly one attachment of the event has that name and the expected type. A reprocessed picture comes with a payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original"
+      ],
+      "properties": {
+        "original": {
+          "description": "The picture as the app uploads it (image/jpeg), the first attachment.",
+          "type": "string",
+          "enum": [
+            "chart.jpg"
+          ]
+        },
+        "reprocessed": {
+          "description": "The same picture turned and straightened (image/jpeg). Absent when there is none, or not yet.",
+          "type": "string",
+          "enum": [
+            "chart-reprocessed.jpg"
+          ]
+        },
+        "payload": {
+          "description": "Where the printed grid is in the pictures (application/json, at most 64 kB). Absent when no grid was found, or not yet.",
+          "type": "string",
+          "enum": [
+            "chart-prep.json"
+          ]
+        }
+      },
+      "dependencies": {
+        "reprocessed": [
+          "payload"
+        ]
+      }
+    },
+    "check": {
+      "description": "How the check on the device ended.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "description": "What the app did, not the library's word. ok: nothing to say. advice: something could be better. blocked: the check asked for a new photo. not-run: the check did not run, or did not finish (why).",
+          "type": "string",
+          "enum": [
+            "ok",
+            "advice",
+            "blocked",
+            "not-run"
+          ]
+        },
+        "codes": {
+          "description": "The library's codes for what it saw of the picture (blur, light, a cut side), the blocking ones first. A reader ignores one it does not know.",
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          }
+        },
+        "sentAnyway": {
+          "description": "With blocked only: true when she was asked for a new photo and sent this one. Absent otherwise.",
+          "type": "boolean",
+          "enum": [
+            true
+          ]
+        },
+        "why": {
+          "description": "With not-run, always and only: why the check did not run or finish.",
+          "type": "string",
+          "enum": [
+            "unsupported",
+            "failed",
+            "timeout"
+          ]
+        }
+      },
+      "dependencies": {
+        "sentAnyway": {
+          "properties": {
+            "status": {
+              "enum": [
+                "blocked"
+              ]
+            }
+          }
+        },
+        "why": {
+          "properties": {
+            "status": {
+              "enum": [
+                "not-run"
+              ]
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "advice",
+                "blocked"
+              ]
+            }
+          }
+        },
+        {
+          "required": [
+            "why"
+          ]
+        }
+      ]
+    }
+  }
+}

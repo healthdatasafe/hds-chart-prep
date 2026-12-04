@@ -1,0 +1,10 @@
+node_modules
+js/
+dist/
+build/
+coverage/
+*.log
+.env
+.env.local
+localConfig.yml
+tests/private/

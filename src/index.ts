@@ -1,0 +1,27 @@
+/** The pure API: no DOM, no Worker. */
+export type { Pt, Raster } from './core/raster.ts';
+export type { Grid, GridRefusal } from './core/grid.ts';
+export type { Sticker, StickerColour } from './core/types.ts';
+export type { ChartLike } from './core/chart-like.ts';
+export type { Pose, Side, Size, Turns } from './geometry.ts';
+export { skewOf } from './geometry.ts';
+export { FC_35X6, UnknownTemplate } from './template.ts';
+export type { Template } from './template.ts';
+export { assess, locate, runCheck } from './check.ts';
+export type { AssessOptions, CheckOptions, CheckResult, Stage } from './check.ts';
+export type { Basis, Check, CheckCode, Level, QualityReport, Region } from './report.ts';
+export { THRESHOLDS } from './evidence.ts';
+export type { Threshold } from './evidence.ts';
+export { DEFAULT_POLICY } from './thresholds.ts';
+export type { ThresholdName, Thresholds } from './thresholds.ts';
+export { MeshMismatch, checkMesh, gridFromMesh, meshAgrees, meshDistance, meshJson } from './mesh.ts';
+export type { MeshPayload } from './mesh.ts';
+export { rectify } from './rectify.ts';
+export type { Rectified, RectifyOptions } from './rectify.ts';
+export { NotLocated, checkLattice, gridFromLattice, latticeSupport, reprocess } from './reprocess.ts';
+export type { Located, ReprocessedPayload } from './reprocess.ts';
+export { boxToOriginal, cellBoxInOriginal, toOriginal } from './original.ts';
+export type { Box } from './original.ts';
+export { cellMap } from './cell-map.ts';
+export type { CellFacts, CellMap, CellMapOptions } from './cell-map.ts';
+export { LIB } from './version.ts';
