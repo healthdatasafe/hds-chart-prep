@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "On-device check, turning and deskew of a picture of a 35-column chart, before its upload.",
-  "license": "UNLICENSED",
+  "license": "BSD-3-Clause",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -72,7 +72,8 @@
     "lint": "eslint .",
     "check:public": "node scripts/check-public.mjs",
     "check:size": "node scripts/size.mjs",
-    "smoke": "npm run bundle && node scripts/serve.mjs"
+    "smoke": "npm run bundle && node scripts/serve.mjs",
+    "license": "source-licenser -c .licenser.yml ."
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -83,6 +84,8 @@
     "jpeg-js": "^0.4.4",
     "neostandard": "^0.14.1",
     "pngjs": "^7.0.0",
+    "source-licenser": "^2.0.6",
     "typescript": "^5.9.0"
-  }
+  },
+  "author": "Health Data Safe (https://www.healthdatasafe.org)"
 }

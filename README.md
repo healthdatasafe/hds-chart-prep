@@ -4,8 +4,6 @@ Checks a picture of a 35-column, 6-row fertility chart on the device that took i
 lattice, turns and straightens the picture, says what is wrong with it. Plain TypeScript, no dependency, runs in a Web Worker, a
 WebView and Node 24. Nothing it does leaves the device: it makes no request and writes no log.
 
-Not licensed yet.
-
 Not affiliated with or endorsed by the authors or publishers of any charting method or form.
 
 | Entry | For |
@@ -120,3 +118,8 @@ the shape: a newer `lib` with a `v` that is known is read. A server may ask for 
 
 `npm run smoke` serves a page on 127.0.0.1 that runs everything in a browser and prints `SMOKE_OK`; `scripts/serve.mjs` says how
 to open it from a phone, which needs HTTPS.
+
+
+## License
+
+[BSD-3-Clause](LICENSE)

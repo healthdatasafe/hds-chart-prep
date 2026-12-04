@@ -20,7 +20,11 @@ export const PRIVATE = 'tests/private';
 const LISTED = ['tests/fixtures/', 'tests/golden/'];
 const MANIFEST = 'tests/fixtures/MANIFEST.json';
 const ALLOWED = new Set(['.ts', '.mjs', '.js', '.json', '.md', '.html']);
-const ALLOWED_NAMES = new Set(['.gitignore', 'LICENSE']);
+const ALLOWED_NAMES = new Set(['.gitignore', 'LICENSE', '.licenser.yml']);
+/** The licence holder may be named in the licence places only, in exactly these spellings. */
+const OWNER = ['Health Data Safe (https://www.healthdatasafe.org)', '[Health Data Safe](https://www.healthdatasafe.org)'];
+const OWNER_FILES = new Set(['LICENSE', 'CONTRIBUTING.md', 'README.md', 'package.json', '.licenser.yml', 'scripts/check-public.mjs']);
+const withoutOwner = (file, text) => (OWNER_FILES.has(file) ? OWNER.reduce((t, o) => t.split(o).join(' '), text) : text);
 const CODE = new Set(['.ts', '.mjs', '.js']);
 /** Written by npm, no prose. */
 const GENERATED = /(^|\/)package-lock\.json$/;
@@ -129,7 +133,7 @@ export function check (root = ROOT, { words, numbers, patterns } = readLists()) 
   for (const f of files) {
     const rel = posix(relative(root, f));
     if (!allowed(f)) { bad.push(`${rel}: not a kind of file this repo holds`); continue; }
-    const text = readFileSync(f, 'utf8');
+    const text = withoutOwner(rel, readFileSync(f, 'utf8'));
     bad.push(...problems(rel, text, words, numbers, patterns));
     if (names.some((n) => rel.includes(n) || text.includes(n))) bad.push(`${rel}: the name of a private file`);
   }
