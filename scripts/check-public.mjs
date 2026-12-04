@@ -22,7 +22,7 @@ const MANIFEST = 'tests/fixtures/MANIFEST.json';
 const ALLOWED = new Set(['.ts', '.mjs', '.js', '.json', '.md', '.html']);
 const ALLOWED_NAMES = new Set(['.gitignore', 'LICENSE', '.licenser.yml']);
 /** The licence holder may be named in the licence places only, in exactly these spellings. */
-const OWNER = ['Health Data Safe (https://www.healthdatasafe.org)', '[Health Data Safe](https://www.healthdatasafe.org)'];
+const OWNER = ['Health Data Safe (https://www.healthdatasafe.org)', '[Health Data Safe](https://www.healthdatasafe.org)', 'AUTHOR_NAME: Health Data Safe', 'AUTHOR_WEB: https://www.healthdatasafe.org'];
 const OWNER_FILES = new Set(['LICENSE', 'CONTRIBUTING.md', 'README.md', 'package.json', '.licenser.yml', 'scripts/check-public.mjs']);
 const withoutOwner = (file, text) => (OWNER_FILES.has(file) ? OWNER.reduce((t, o) => t.split(o).join(' '), text) : text);
 const CODE = new Set(['.ts', '.mjs', '.js']);
