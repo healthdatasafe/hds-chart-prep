@@ -55,6 +55,8 @@ if (checked.mesh !== undefined) {
   taken away by the call they are given to. The sha256 of the original goes with the check, and must come with the reprocessing:
   a mesh that has one is refused without it. A host that has a file and no canvas uses `decodeForCheck(file, { fingerprint: true })`, and
   `outcomeOf(reportOfRefusal(e))` when it throws `DecodeRefused`.
+- **No canvas scales to the work size.** A browser's scaler can move a chart's lines by a row, so `decodeForCheck` gives the worker the picture
+  at its own size, or at twice the work size (`decodeSize`), and the worker shrinks it by area, as a server does.
 - **One at a time.** Calls on one client wait their turn, so several photos can be given at once; none ends another, and each holds its
   pixels while it waits. A call's own signal ends it, waiting or running; `dispose` ends them all.
 - **Time.** The check stops by itself after `budgetMs` (5000); 300 ms later at most the client ends the worker. `reprocess` has no

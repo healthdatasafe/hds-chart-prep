@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import jpeg from 'jpeg-js';
-import { DecodeRefused, decodeForCheck, reportOfRefusal, taggedPixel } from '../src/browser/decode.ts';
+import { DecodeRefused, NATIVE_PIXELS, decodeForCheck, decodeSize, reportOfRefusal, taggedPixel } from '../src/browser/decode.ts';
 import { readHeader, sniffType } from '../src/browser/header.ts';
 import { blank } from './helpers/degrade.ts';
 import { fixture, FIXTURES, fixturePath, isPng, privateTest } from './helpers/decode.ts';
@@ -84,10 +84,41 @@ test('the full picture is scaled to what is asked, 24 megapixels by default', as
   try {
     const decode = await decoder(true, 8000, 6000);
     const { full, raster, picture } = await decode(new Blob([tagged(1, true, 400, 300) as Uint8Array<ArrayBuffer>]));
-    assert.deepEqual([raster.width, raster.height, picture.width], [1700, 1275, 8000]);
+    assert.deepEqual([raster.width, raster.height, picture.width], [3400, 2550, 8000]);
     for (const [options, width, height] of [[undefined, 5657, 4243], [{ maxPixels: 3e6 }, 2000, 1500], [{ maxPixels: 1e9 }, 8000, 6000]] as const) {
       const f = await full(options);
       assert.deepEqual([f.raster.width, f.raster.height, f.raster.data.length, f.picture.width], [width, height, width * height * 4, 8000]);
+    }
+  } finally { delete g.createImageBitmap; delete g.OffscreenCanvas; }
+});
+
+test('the size a picture is decoded to: its own, or twice the work size, never the work size', () => {
+  const size = (w: number, h: number, side?: number, most?: number): number[] => { const s = decodeSize(w, h, side, most); return [s.width, s.height]; };
+  assert.deepEqual(size(2200, 1650), [2200, 1650]);
+  assert.deepEqual(size(1000, 700), [1000, 700]);
+  assert.deepEqual(size(3400, 3400), [3400, 3400]);
+  assert.deepEqual(size(4032, 3024), [4032, 3024], '12 megapixels: whole');
+  assert.deepEqual(size(3072, 4080), [3072, 4080]);
+  assert.deepEqual(size(12000, 100), [12000, 100], 'a long side alone is no reason');
+  assert.deepEqual(size(5712, 4284), [3400, 2550], '24 megapixels');
+  assert.deepEqual(size(4284, 5712), [2550, 3400]);
+  assert.deepEqual(size(8000, 6000), [3400, 2550]);
+  assert.deepEqual(size(4032, 3024, 1700, 0), [3400, 2550]);
+  assert.deepEqual(size(5712, 4284, 1000), [2000, 1500]);
+  assert.deepEqual(size(5712, 4284, 100000), [5712, 4284]);
+  for (const [w, h] of [[3401, 3401], [3700, 3600], [4100, 3200], [5000, 5000], [7000, 2000], [9999, 7777]]) {
+    const [a, b] = size(w, h);
+    assert.ok(Math.max(a, b) >= 3400 && a * b <= Math.max(NATIVE_PIXELS, 3400 * 3400), `${w}x${h}: ${a}x${b}`);
+  }
+});
+
+test('what the decoder gives the worker: a 12-megapixel picture whole, a 24-megapixel one at 3400', async () => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  try {
+    for (const [w, h, ww, wh] of [[4032, 3024, 4032, 3024], [5712, 4284, 3400, 2550], [1500, 1000, 1500, 1000]]) {
+      const decode = await decoder(true, w, h);
+      const { raster } = await decode(new Blob([tagged(1, true, 400, 300) as Uint8Array<ArrayBuffer>]));
+      assert.deepEqual([raster.width, raster.height, raster.data.length], [ww, wh, ww * wh * 4]);
     }
   } finally { delete g.createImageBitmap; delete g.OffscreenCanvas; }
 });

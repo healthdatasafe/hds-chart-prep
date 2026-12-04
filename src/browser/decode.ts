@@ -22,8 +22,10 @@ export class DecodeRefused extends Error {
 }
 
 export interface DecodeOptions {
-  /** Long side of the pixels returned. Default 1700. */
+  /** The check's long side, default 1700: the pixels returned are larger (`decodeSize`), the worker shrinks them. Give the check the same. */
   workSide?: number;
+  /** Pixels decoded whole whatever their long side. Default `NATIVE_PIXELS`. */
+  nativePixels?: number;
   maxPixels?: number;
   accept?: string[];
   /** SHA-256 of the file in `picture`. Needs a secure context. */
@@ -64,6 +66,21 @@ function scaled (bitmap: ImageBitmap, width: number, height: number): Uint8Clamp
   return data;
 }
 
+/** A 12-megapixel photograph is decoded whole: 52 MB of pixels at most go to the worker. */
+export const NATIVE_PIXELS = 13e6;
+
+/**
+ * The size a picture is decoded to for a check at `workSide`: its own when its long side is at most twice that or its pixels at most
+ * `nativePixels`, else a long side of twice that. Never the work size: the worker shrinks the rest of the way by area, as a server does,
+ * since a browser's scaler can move a chart's lines by a row.
+ */
+export function decodeSize (width: number, height: number, workSide = 1700, nativePixels = NATIVE_PIXELS): { width: number; height: number } {
+  const long = Math.max(width, height); const side = 2 * workSide;
+  if (long <= side || width * height <= nativePixels) return { width, height };
+  const short = Math.max(1, Math.round(Math.min(width, height) * side / long));
+  return width >= height ? { width: side, height: short } : { width: short, height: side };
+}
+
 /** The bitmap at its own size, or at what `maxPixels` allows, in strips: a phone's canvas cannot hold every picture whole. */
 function whole (bitmap: ImageBitmap, maxPixels: number): { width: number; height: number; data: Uint8ClampedArray } {
   const s = Math.min(1, Math.sqrt(maxPixels / (bitmap.width * bitmap.height)));
@@ -100,7 +117,7 @@ export async function sha256Of (file: Blob): Promise<string> {
 
 /** JPEG and PNG by default; mirrored and oversized pictures are refused before any decoding. Throws DecodeRefused. */
 export async function decodeForCheck (file: Blob, options: DecodeOptions = {}): Promise<Decoded> {
-  const { workSide = 1700, maxPixels = LIMITS.maxMegapixels[0] * 1e6, accept = ['image/jpeg', 'image/png'], fingerprint = false } = options;
+  const { workSide = 1700, nativePixels = NATIVE_PIXELS, maxPixels = LIMITS.maxMegapixels[0] * 1e6, accept = ['image/jpeg', 'image/png'], fingerprint = false } = options;
   const head = new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer());
   const type = sniffType(head);
   if (!accept.includes(type)) throw new DecodeRefused('decode-unsupported', type === 'image/heic' ? 'heic' : 'type');
@@ -123,8 +140,8 @@ export async function decodeForCheck (file: Blob, options: DecodeOptions = {}): 
   };
   const raster = await decode((b) => {
     picture = { width: b.width, height: b.height, ...(orientation === 1 ? {} : { exifOrientation: orientation }) };
-    const s = Math.min(1, workSide / Math.max(b.width, b.height)); const w = Math.round(b.width * s); const h = Math.round(b.height * s);
-    return { width: w, height: h, data: scaled(b, w, h) };
+    const { width: w, height: h } = decodeSize(b.width, b.height, workSide, nativePixels);
+    return w === b.width && h === b.height ? whole(b, w * h) : { width: w, height: h, data: scaled(b, w, h) };
   });
   if (fingerprint) {
     picture.sha256 = await sha256Of(file);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LIB as LIGHT, createClient } from '../src/client.ts';
 import type { Rgba, WorkerLike } from '../src/client.ts';
+import { shrink } from '../src/core/raster.ts';
 import type { Raster } from '../src/core/raster.ts';
 import { LIB, meshJson, reprocess, runCheck } from '../src/index.ts';
 import { handle } from '../src/worker.ts';
@@ -67,6 +68,24 @@ privateTest('a real worker: stages, the result, the reprocessed picture', async 
       assert.equal(latticeSays(payload, { ...image, channels: 4, data: new Uint8Array(image.data.buffer) }), 'ok');
     }
   } finally { client.dispose(); }
+});
+
+test('a real worker shrinks a larger raster to the work size itself, by area', async () => {
+  const big = drawChart({ width: 3400 }).image;
+  const client = createClient(nodeWorker);
+  try {
+    const { report, mesh } = await client.check(rgba(big), { budgetMs: 0 });
+    const here = runCheck(shrink(big, 1700).image, { budgetMs: 0, picture: { width: big.width, height: big.height } });
+    assert.deepEqual([report.verdict, report.picture.width, report.work.width], ['ok', 3400, 1700]);
+    assert.deepEqual(mesh?.nodes, here.mesh?.nodes);
+  } finally { client.dispose(); }
+});
+
+privateTest('each picture at its own size, as a browser now sends it: the mesh of its 1700 px copy', () => {
+  for (const name of FIXTURES) {
+    const { mesh, report } = runCheck(fixture(name), { cells: 'none', budgetMs: 0 });
+    assert.deepEqual([report.work.width, mesh?.nodes], [1700, meshJson(gridOf(name), { width: 1, height: 1 }).nodes], name);
+  }
 });
 
 test('the buffer is transferred; a view into a larger one is copied first', async () => {

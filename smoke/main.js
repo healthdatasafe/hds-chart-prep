@@ -104,7 +104,8 @@ async function builtIn () {
   await want('drawn', await drawn(0), located('plain'));
   await want('drawn at 90', await drawn(90), located('plain'));
   await want('drawn at 25', await drawn(25), (r) => r.lattice === 'ok' && r.orientation.via === 'pre-rotation');
-  await want('drawn, 12 megapixels', await drawn(0, 4200), (r) => located('plain')(r) && Number(r.reprocessed.split('x')[0]) === 4000 && r.workBytes < 9e6);
+  // whole to the worker, which shrinks it: no canvas scales to the work size
+  await want('drawn, 12 megapixels', await drawn(0, 4200), (r) => located('plain')(r) && Number(r.reprocessed.split('x')[0]) === 4000 && r.workBytes === 4 * r.picture.split('x').map(Number).reduce((a, b) => a * b, 1));
   await want('drawn, tagged 6', await tagged(await drawn(270), 6), (r) => located('plain')(r) && r.exif === 6 && r.turns === 0);
   await want('drawn, mirrored', await tagged(await drawn(0), 2), (r) => r.codes[0] === 'decode-unsupported' && r.why === 'mirrored');
   await want('blank', await toBlob({ width: 800, height: 600, data: new Uint8ClampedArray(800 * 600 * 4).fill(255) }, 'image/png'), (r) => r.verdict === 'block' && r.lattice === undefined);
