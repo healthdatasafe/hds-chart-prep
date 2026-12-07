@@ -289,7 +289,7 @@ function stampContrast (im: Raster, mesh: Pt[][], rows: number, cols: number): n
 }
 
 /** One quarter turn with a lattice, and the cues used to judge it. */
-interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; leftCut: string | null; seen: number }
+interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; leftCut: string | null; rightCut?: number; seen: number }
 
 /** Builds the lattice of the input turned by `turns`, or says why it cannot. */
 function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRefusal {
@@ -350,6 +350,12 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
   }
   let bestOff = -1; let bestScore = -Infinity;
   const found = hi - lo;
+  const ownLine = (i: number): boolean => ch.some((c) => c.i === i);
+  const thin = [...widths].filter((x) => x > 0).sort((a, b) => a - b)[Math.floor(widths.filter((x) => x > 0).length / 2)] ?? 0;
+  let label: number | undefined;
+  for (let k = lo; k <= lo + 2 && k + 4 <= hi && label === undefined; k++) {
+    if (ownLine(k) && widths[k] >= LABEL_FRAME * thin && !ownLine(k + 1) && widths[k + 1] === 0 && ownLine(k + 2) && ownLine(k + 3) && ownLine(k + 4)) label = k + 2;
+  }
   if (found === COLS) bestOff = lo;
   else {
     for (let off = hi - COLS; off <= lo + 6; off++) {
@@ -361,6 +367,8 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
       if (v > bestScore) { bestScore = v; bestOff = off; }
     }
   }
+  const labelMoved = label !== undefined && label !== bestOff;
+  if (label !== undefined && !(labelMoved && Math.min(hi, label + COLS) - label >= COLS)) bestOff = label;
   const first = bestOff; const last = Math.min(hi, bestOff + COLS);
   if (first < lo) {
     const xl = xAt(lat(lo), h / 2, h);
@@ -374,7 +382,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
   const leftMargin = xAt(lat(first), h / 2, h);
   const cols = last - first;
   if (cols < COLS && leftMargin < colW * 0.6) return { refused: 'partial-grid', detail: `${cols} columns, left edge not visible`, seen: found };
-  let leftCut: string | null = cols < COLS && first > lo ? 'left columns missing (ruled columns left of the first column)' : null;
+  let leftCut: string | null = cols < COLS && first > lo && label === undefined ? 'left columns missing (ruled columns left of the first column)' : null;
   if (cols < 14) return { refused: 'partial-grid', detail: `${cols} columns` };
   const V = Array.from({ length: cols + 1 }, (_, c) => lat(first + c));
 
@@ -446,7 +454,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
   }
   let rows = 0;
   for (let r = 0; r < ROWS; r++) if (mesh[2 + r * 2 + 1].every((p) => p[1] < h + colW * 0.3)) rows = r + 1; else break;
-  if (cols < COLS && leftCut === null) {
+  if (cols < COLS && leftCut === null && label === undefined) {
     let n2 = 0; let s2 = 0;
     for (let r = 0; r < 2 + rows * 2; r++) {
       const p = mesh[r][0]; const q = mesh[r][1]; const len = Math.hypot(p[0] - q[0], p[1] - q[1]); if (len < 2) continue;
@@ -459,6 +467,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
     }
     if (n2 >= 4 && s2 / n2 >= 0.5) leftCut = 'left columns missing (the horizontal lines run on left of the first column)';
   }
+  const rightCut = label !== undefined && cols < COLS;
   const lineSupport: number[] = [];
   let hit = 0; let n = 0;
   for (let c = 0; c <= cols; c++) {
@@ -508,7 +517,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
   for (let c = 0; c < 5; c++) leftRight += boxInk(c) - boxInk(cols - 1 - c);
   const overTop = beyond(0, -1); const over = overTop + beyond(1 + rows * 2, 1);
   const inPage = mesh.map((row) => row.map(([x, y]) => [x / scale, y / scale] as Pt));
-  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, leftCut, seen: found };
+  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, leftCut, ...(rightCut ? { rightCut: cols } : {}), seen: found };
 }
 
 /** Share, 0 to 1, of header boxes that must show print. */
@@ -534,6 +543,8 @@ const LABEL_ROWS = 0.8;
 const LABEL_OVER = 0.25;
 /** Fewest rows that can settle it. */
 const LABEL_ROWS_MIN = 3;
+/** Least width, against a usual column line, of the thick rule before the printed labels. */
+const LABEL_FRAME = 1.6;
 /** Count of narrow numbers below which a whole width is not questioned. */
 const NARROW_MIN = 2;
 /** Width relative to the median that counts as narrow. */
@@ -676,6 +687,12 @@ export function findGrid (image: Raster): Grid | GridRefusal {
     return c === null ? null : said(c);
   };
   if (best.grid.quality < 0.72) return { refused: 'no-grid', detail: 'mesh not supported by lines', quality: best.grid.quality };
+  if (best.rightCut !== undefined) {
+    const detail = `right columns missing (${COLS - best.rightCut}; the printed label column on the left)`;
+    if (best.contrast < STAMP_CONTRAST_MIN || best.overTop >= OVER_TOP_MAX) return { refused: 'partial-grid', detail };
+    const side = PICTURE_SIDE[(best.grid.turns + 2) % 4];
+    return { refused: 'partial-grid', detail: `${detail}; picture side cut: ${side}`, side };
+  }
   if (best.leftCut !== null) return cutRefusal() ?? { refused: 'partial-grid', detail: best.leftCut };
   if (!placed(best)) {
     if (best.grid.cols < COLS) { const r = cutRefusal(); if (r !== null) return r; }

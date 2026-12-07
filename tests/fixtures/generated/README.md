@@ -1,0 +1,23 @@
+# Made-up chart pictures
+
+Four pictures of a made-up chart, each with the boxes' places (`.truth.json`). Every value on them (codes, stickers,
+dates) is invented from a seed by a chart generator; no person's chart or value is in them, and no printed form is copied: the row
+labels read only `Row 1` to `Row 6`.
+
+| File | What | Pixels |
+|---|---|---|
+| `chart-01-scan-whole.jpg` | scan, whole, 35 × 6 | 1700 × 1202 |
+| `chart-04-photo-cut-left.jpg` | photo cut on the left inside column 5 | 1700 × 1615 |
+| `chart-05-scan-stickers-red-ink.jpg` | scan, whole, stickers and red ink | 1700 × 1197 |
+| `chart-06-photo-turned-90.jpg` | photo, whole, pixels turned 90° clockwise, no orientation tag | 975 × 1300 |
+
+`.truth.json`: per box `row` (from 0), `column` (from 1), `bbox` (left, top, width, height in percent of the picture), `inside` (the
+share of the box inside the picture) and `sticker`.
+
+The handwriting is drawn with fonts under the SIL Open Font License 1.1, from google/fonts at commit
+`4662aa00aa3cbe69de11428b65ead922c2ab9683`: Caveat, Patrick Hand, Kalam and Indie Flower (`ofl/caveat`, `ofl/patrickhand`, `ofl/kalam`,
+`ofl/indieflower`, each with its `OFL.txt`). No font file is in this repo: the pictures are rendered output. The printed numbers and
+labels use the system sans-serif.
+
+The files are pinned by their SHA-256 in `../MANIFEST.json`; they are not regenerated in CI (the encoder's bytes depend on the browser
+that drew them).

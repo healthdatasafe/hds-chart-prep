@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Core copy updated (was `c964878`, now `ed5c265`): a chart cut on the right whose printed label column shows whole on the left is
+  now blocked as `chart-cut` naming the right side when its orientation is proven; it named the left one, so the retake hint pointed
+  at the wrong edge. No change on the private regression set.
+
 ## 0.2.0 (2026-12-04)
 
 - The reprocessed picture no longer has fewer pixels than the original anywhere on the grid. A column's width in it was the median of

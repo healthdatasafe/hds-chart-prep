@@ -1,5 +1,14 @@
 {
  "files": {
+  "tests/fixtures/generated/README.md": "e0435a724754b2f3f4f244b0743d5fe3be61d35da002d2a5aa660ea8303b0fd3",
+  "tests/fixtures/generated/chart-01-scan-whole.jpg": "a73768e2e8fe1305c20dbb7b117c1b05ee7a8889e8d8489b7fee850b1950d7c4",
+  "tests/fixtures/generated/chart-01-scan-whole.truth.json": "088d937bd963ed827b8fd25c465f134e64cc8f3e16ae3c1600e76373ad1072be",
+  "tests/fixtures/generated/chart-04-photo-cut-left.jpg": "5f0056fef8c775e7af147bb187318e2a28c6b78690d85f4341b06876f82c1fca",
+  "tests/fixtures/generated/chart-04-photo-cut-left.truth.json": "5fb7f27ac1b67e7d5d97b41f56c3c4f589a563ab46e4b13450a01f0551fed27a",
+  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.jpg": "d7b42cd2336249dfb7d30b8f56e28de0168b67925444226a68b9d2f1d761aa4a",
+  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.truth.json": "460f18d00740aa1c50556df32f449ff67e499f1ee0a06d495b389007e7fa3311",
+  "tests/fixtures/generated/chart-06-photo-turned-90.jpg": "b60a1dfc2725015505223afe07f06aa37ee1f88440e17ebb218c25096a3c9c33",
+  "tests/fixtures/generated/chart-06-photo-turned-90.truth.json": "c6c818b5b2236a080dabbffe26593538f217b943ff08768e41e79b74fb8798f0",
   "tests/fixtures/hds-chart-prep.schema.json": "7b93d220af9e64724caca4f87558a6b69d65b56de2df77495dbe9b429b6e63f0",
   "tests/golden/drawn.mesh.json": "d3533401dec71f8d3b7020d9b3472005150633d7daa5b54a27f156ef1ff1bd66"
  }
