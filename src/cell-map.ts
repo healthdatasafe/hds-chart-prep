@@ -1,5 +1,6 @@
 /** Advisory facts per box: where it is on the picture, what sticker its pixels show. */
 import type { Grid } from './core/grid.ts';
+import { columnPx } from './core/sticker-a.ts';
 import type { Sticker } from './core/types.ts';
 import { engineOf } from './engine.ts';
 import { apply, pitchOf, toPicture } from './geometry.ts';
@@ -39,15 +40,15 @@ export function cellMap (grid: Grid, options: CellMapOptions = {}): CellMap {
   const engine = engineOf(templateById(grid.template)); const t = thresholdsWith(options.thresholds);
   const px = options.pxPerColumnWork ?? pitchOf(grid).col;
   const prefill = options.prefill === false ? 'off-disabled' : options.pose !== undefined ? 'off-rotated' : px < t.prefillPx ? 'off-low-resolution' : 'on';
-  const map = toPicture(grid, options.pose);
+  const map = toPicture(grid, options.pose); const lattice = columnPx(grid);
   const cells: CellFacts[] = [];
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       const pts = engine.cellQuad(grid, row, col, 'whole').map((p) => apply(map, p));
       const xs = pts.map((p) => p[0] * 100); const ys = pts.map((p) => p[1] * 100);
       const l = Math.min(...xs); const top = Math.min(...ys);
-      const { sticker, confidence, drawn } = engine.stickerOf(grid, row, col);
-      const fill = prefill === 'on' ? prefillOf(sticker, confidence, t.prefillConfidence) : undefined;
+      const { sticker, confidence, drawn, lightOnly } = engine.readSticker(grid, row, col, lattice);
+      const fill = prefill === 'on' && !lightOnly ? prefillOf(sticker, confidence, t.prefillConfidence) : undefined;
       cells.push({ row, col, box: [l, top, Math.max(...xs) - l, Math.max(...ys) - top], sticker, confidence, drawn, ...(fill === undefined ? {} : { prefill: fill }) });
     }
   }

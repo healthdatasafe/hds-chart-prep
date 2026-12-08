@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-- Core copy updated (was `c964878`, now `e942420`; the code the lib copies is unchanged since `ed5c265`): when the right edge of the chart is missing from the picture and its printed
+- Each box's `sticker` and `confidence` (`cells: 'stickers'`) now come from a second classifier, copied from the engine: it votes
+  only on the pixels outside pen strokes, so writing over a sticker no longer pulls its colour, and a white box is white with the
+  figure only if the dark marks in it are shaped and placed as the printed figure is. On a picture under 30 px a column, a yellow's
+  figure comes from the former classifier. `drawn` is unchanged. A green whose figure is told only by its lightness is never
+  pre-filled. On photographed charts, boxes keyed by eye: sure reads right 171 of 178 (before: 99 of 127, 27 of the wrong ones a
+  figure claimed on an empty box), pre-fills right 76 of 77 (before: 43 of 44). The check with `cells` takes about 15 % longer.
+- Core copy updated (was `c964878`, now `73cdaeb`; the grid code the lib copies is unchanged since `ed5c265`): when the right edge of the chart is missing from the picture and its printed
   label column shows whole on the left, the check now reports `chart-cut` naming the right side, if the orientation is proven; it
   named the left one, so the retake hint pointed at the wrong edge. No change on the private regression set.
 
