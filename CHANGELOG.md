@@ -15,6 +15,8 @@
   boxes' places and stickers. The whole ones pass with the mesh on every box; the one missing its right edge passes with a warning
   naming that side; the one missing its left edge is blocked naming that side; every sure sticker and every pre-fill on them is the
   drawn one.
+- The worker's size budget (`npm run check:size`) is raised from 21.5 to 24 kB gzip: the second sticker classifier brings the
+  worker to 23,063 B gzip.
 
 ## 0.2.0 (2026-12-04)
 

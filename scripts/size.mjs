@@ -4,7 +4,7 @@ import { bundle } from './bundle.mjs';
 
 const code = (contents) => ({ contents });
 const PARTS = [
-  ['worker', 'src/worker.ts', 21.5],
+  ['worker', 'src/worker.ts', 24],
   ['client and decode', code("export * from './src/client.ts'; export * from './src/browser/index.ts';"), 5.5],
   ['client alone', code("export { createClient } from './src/client.ts';"), null],
   ['decode alone, no report', code("export { decodeForCheck, DecodeRefused } from './src/browser/decode.ts';"), null],
