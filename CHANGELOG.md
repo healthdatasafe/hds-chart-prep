@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Core copy updated (was `c964878`, now `ed5c265`): a chart cut on the right whose printed label column shows whole on the left is
-  now blocked as `chart-cut` naming the right side when its orientation is proven; it named the left one, so the retake hint pointed
-  at the wrong edge. No change on the private regression set.
+- Core copy updated (was `c964878`, now `e942420`; the code the lib copies is unchanged since `ed5c265`): when the right edge of the chart is missing from the picture and its printed
+  label column shows whole on the left, the check now reports `chart-cut` naming the right side, if the orientation is proven; it
+  named the left one, so the retake hint pointed at the wrong edge. No change on the private regression set.
 
 ## 0.2.0 (2026-12-04)
 

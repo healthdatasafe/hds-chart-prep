@@ -11,7 +11,7 @@ labels read only `Row 1` to `Row 6`.
 | `chart-05-scan-stickers-red-ink.jpg` | scan, whole, stickers and red ink | 1700 × 1197 |
 | `chart-06-photo-turned-90.jpg` | photo, whole, pixels turned 90° clockwise, no orientation tag | 975 × 1300 |
 
-`.truth.json`: per box `row` (from 0), `column` (from 1), `bbox` (left, top, width, height in percent of the picture), `inside` (the
+`.truth.json`: per box `row` (from 0), `column` (from 1), `bbox` (the box's x and y of its upper-left corner, then its size across and down, as percent of the picture), `inside` (the
 share of the box inside the picture) and `sticker`.
 
 The handwriting is drawn with fonts under the SIL Open Font License 1.1, from google/fonts at commit

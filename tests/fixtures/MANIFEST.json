@@ -1,6 +1,6 @@
 {
  "files": {
-  "tests/fixtures/generated/README.md": "e0435a724754b2f3f4f244b0743d5fe3be61d35da002d2a5aa660ea8303b0fd3",
+  "tests/fixtures/generated/README.md": "ac15cc2e641f5b49a911e4f29413107311d69dd0d584a6446797b5c6c8106993",
   "tests/fixtures/generated/chart-01-scan-whole.jpg": "a73768e2e8fe1305c20dbb7b117c1b05ee7a8889e8d8489b7fee850b1950d7c4",
   "tests/fixtures/generated/chart-01-scan-whole.truth.json": "088d937bd963ed827b8fd25c465f134e64cc8f3e16ae3c1600e76373ad1072be",
   "tests/fixtures/generated/chart-04-photo-cut-left.jpg": "5f0056fef8c775e7af147bb187318e2a28c6b78690d85f4341b06876f82c1fca",
