@@ -1,0 +1,51 @@
+name: hds-chart-prep CI
+# No private dependency: npm ci resolves from the public registry only, so no token is needed.
+#
+# Test step: the tests on the private pictures (tests/private, filled by npm run fixtures) are skipped when those
+# files are absent, as they are in CI. No test needs a browser, a model or a network service.
+
+# Actions minutes: same rules as the other reader repos. No run on push to main: the pull_request run already tests
+# the PR merged into main. Run it by hand on main (workflow_dispatch) when needed. A new push to a PR cancels that
+# PR's run still in progress.
+
+on:
+  pull_request:
+    branches:
+      - '*'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    strategy:
+      matrix:
+        node-version: [24.x]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Install Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Lint
+      run: npm run lint
+
+    - name: Typecheck
+      run: npm run typecheck
+
+    - name: Test
+      run: npm test
+
+    - name: Size
+      run: npm run check:size

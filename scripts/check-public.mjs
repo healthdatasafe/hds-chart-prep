@@ -45,7 +45,9 @@ export function allFiles (root = ROOT) {
 /** Made-up chart pictures (see its README): JPEG there only, each pinned in the manifest, never read as text. */
 const PICTURES = 'tests/fixtures/generated/';
 const isPicture = (f, root = ROOT) => posix(relative(root, f)).startsWith(PICTURES) && extname(f) === '.jpg';
-const allowed = (f, root = ROOT) => ALLOWED.has(extname(f)) || ALLOWED_NAMES.has(basename(f)) || isPicture(f, root);
+/** The CI workflows: read as text like the rest. */
+const isWorkflow = (f, root = ROOT) => posix(relative(root, f)).startsWith('.github/workflows/') && extname(f) === '.yml';
+const allowed = (f, root = ROOT) => ALLOWED.has(extname(f)) || ALLOWED_NAMES.has(basename(f)) || isPicture(f, root) || isWorkflow(f, root);
 export const textFiles = (root = ROOT) => allFiles(root).filter((f) => allowed(f, root) && !isPicture(f, root));
 
 /** The comments, strings and regular expressions of a code text; the whole text of another file. */
