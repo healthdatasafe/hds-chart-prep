@@ -1,6 +1,6 @@
 {
   "name": "hds-chart-prep",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "On-device check, turning and deskew of a picture of a 35-column chart, before its upload.",
   "license": "BSD-3-Clause",

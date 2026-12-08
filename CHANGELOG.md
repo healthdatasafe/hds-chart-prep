@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-08)
 
 - Each box's `sticker` and `confidence` (`cells: 'stickers'`) now come from a second classifier, copied from the engine: it votes
   only on the pixels outside pen strokes, so writing over a sticker no longer pulls its colour, and a white box is white with the
@@ -11,6 +11,10 @@
 - Core copy updated (was `c964878`, now `73cdaeb`; the grid code the lib copies is unchanged since `ed5c265`): when the right edge of the chart is missing from the picture and its printed
   label column shows whole on the left, the check now reports `chart-cut` naming the right side, if the orientation is proven; it
   named the left one, so the retake hint pointed at the wrong edge. No change on the private regression set.
+- Tests: six made-up chart pictures (`tests/fixtures/generated/`), drawn to look like photographed and scanned charts, with their
+  boxes' places and stickers. The whole ones pass with the mesh on every box; the one missing its right edge passes with a warning
+  naming that side; the one missing its left edge is blocked naming that side; every sure sticker and every pre-fill on them is the
+  drawn one.
 
 ## 0.2.0 (2026-12-04)
 

@@ -1,14 +1,18 @@
 {
  "files": {
-  "tests/fixtures/generated/README.md": "ac15cc2e641f5b49a911e4f29413107311d69dd0d584a6446797b5c6c8106993",
-  "tests/fixtures/generated/chart-01-scan-whole.jpg": "a73768e2e8fe1305c20dbb7b117c1b05ee7a8889e8d8489b7fee850b1950d7c4",
-  "tests/fixtures/generated/chart-01-scan-whole.truth.json": "088d937bd963ed827b8fd25c465f134e64cc8f3e16ae3c1600e76373ad1072be",
-  "tests/fixtures/generated/chart-04-photo-cut-left.jpg": "5f0056fef8c775e7af147bb187318e2a28c6b78690d85f4341b06876f82c1fca",
-  "tests/fixtures/generated/chart-04-photo-cut-left.truth.json": "5fb7f27ac1b67e7d5d97b41f56c3c4f589a563ab46e4b13450a01f0551fed27a",
-  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.jpg": "d7b42cd2336249dfb7d30b8f56e28de0168b67925444226a68b9d2f1d761aa4a",
-  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.truth.json": "460f18d00740aa1c50556df32f449ff67e499f1ee0a06d495b389007e7fa3311",
-  "tests/fixtures/generated/chart-06-photo-turned-90.jpg": "b60a1dfc2725015505223afe07f06aa37ee1f88440e17ebb218c25096a3c9c33",
-  "tests/fixtures/generated/chart-06-photo-turned-90.truth.json": "c6c818b5b2236a080dabbffe26593538f217b943ff08768e41e79b74fb8798f0",
+  "tests/fixtures/generated/README.md": "9be15ed1934727e7dc6e8689bacd13a7242d7a665782655b1fe5373d6dac6043",
+  "tests/fixtures/generated/chart-01-scan-whole.jpg": "7a660a18fc96b3d352eb34e183fcfe869b841367d13ede356c2ed58c55a0b108",
+  "tests/fixtures/generated/chart-01-scan-whole.truth.json": "d5d8e9fb2133711e6157df8284ac60526fc8518b405b24b0b758fcd5699db256",
+  "tests/fixtures/generated/chart-02-photo-uneven-light.jpg": "0f12a6e4674126099db11f4428a97822659683ace75379feff859a4286f0963b",
+  "tests/fixtures/generated/chart-02-photo-uneven-light.truth.json": "f79eeca4f363bb8f5198f4faac6e5be0da0b28a41550112e995134c9ae15dac5",
+  "tests/fixtures/generated/chart-03-photo-cut-right.jpg": "6f9650a113e648dd829532f4ca81bd23ee005f0cb2cbee9196e581dc03f1554e",
+  "tests/fixtures/generated/chart-03-photo-cut-right.truth.json": "2972c9d4c39d7f5a6028ca940fa01b34838d7613f501ef505909d695194bde48",
+  "tests/fixtures/generated/chart-04-photo-cut-left.jpg": "d4f6ee5d912da501f5e99bbda6463173da9588a74789ee406020e7d35ff91778",
+  "tests/fixtures/generated/chart-04-photo-cut-left.truth.json": "b9e8fe36d43af1c5c65f2edd3addbddcf649d472dddf56e5b2825f7ab49c5e3d",
+  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.jpg": "7c84bfbb1d83836a6e0fa2d740d40996c7b9160bdf9f07c4687a6071639e0b0b",
+  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.truth.json": "4ff8916b4998201dfaee2922c997d3217020a2fd6a5f46150986a2d63c3a9497",
+  "tests/fixtures/generated/chart-06-photo-turned-90.jpg": "a06656b046be698fdc25f18ab102d5ef7158bbceec74f1c1eabda67383b1b346",
+  "tests/fixtures/generated/chart-06-photo-turned-90.truth.json": "cb931217f4d6ffbc1b14c4166d0d55bfd02a5006dced2c72853fb543d58e2771",
   "tests/fixtures/hds-chart-prep.schema.json": "7b93d220af9e64724caca4f87558a6b69d65b56de2df77495dbe9b429b6e63f0",
   "tests/golden/drawn.mesh.json": "d3533401dec71f8d3b7020d9b3472005150633d7daa5b54a27f156ef1ff1bd66"
  }
