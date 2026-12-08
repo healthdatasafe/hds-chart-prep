@@ -42,8 +42,11 @@ export function allFiles (root = ROOT) {
     .filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name))
     .filter((f) => { const rel = posix(relative(root, f)); return !rel.split('/').some((p) => SKIP.has(p)) && !rel.startsWith(`${PRIVATE}/`); });
 }
-const allowed = (f) => ALLOWED.has(extname(f)) || ALLOWED_NAMES.has(basename(f));
-export const textFiles = (root = ROOT) => allFiles(root).filter(allowed);
+/** Made-up chart pictures (see its README): JPEG there only, each pinned in the manifest, never read as text. */
+const PICTURES = 'tests/fixtures/generated/';
+const isPicture = (f, root = ROOT) => posix(relative(root, f)).startsWith(PICTURES) && extname(f) === '.jpg';
+const allowed = (f, root = ROOT) => ALLOWED.has(extname(f)) || ALLOWED_NAMES.has(basename(f)) || isPicture(f, root);
+export const textFiles = (root = ROOT) => allFiles(root).filter((f) => allowed(f, root) && !isPicture(f, root));
 
 /** The comments, strings and regular expressions of a code text; the whole text of another file. */
 export function prose (file, text) {
@@ -132,7 +135,8 @@ export function check (root = ROOT, { words, numbers, patterns } = readLists()) 
   const files = allFiles(root);
   for (const f of files) {
     const rel = posix(relative(root, f));
-    if (!allowed(f)) { bad.push(`${rel}: not a kind of file this repo holds`); continue; }
+    if (!allowed(f, root)) { bad.push(`${rel}: not a kind of file this repo holds`); continue; }
+    if (isPicture(f, root)) { if (names.some((n) => rel.includes(n))) bad.push(`${rel}: the name of a private file`); continue; }
     const text = withoutOwner(rel, readFileSync(f, 'utf8'));
     bad.push(...problems(rel, text, words, numbers, patterns));
     if (names.some((n) => rel.includes(n) || text.includes(n))) bad.push(`${rel}: the name of a private file`);

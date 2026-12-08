@@ -47,7 +47,7 @@ const compose = (n: Affine, m: Affine): Affine => [
   n[3] * m[0] + n[4] * m[3], n[3] * m[1] + n[4] * m[4], n[3] * m[2] + n[4] * m[5] + n[5]
 ];
 
-/** The size of the raster the grid was searched on (the turn undone). */
+/** Width and height of the picture the grid search ran on (the turn undone). */
 export const searchedSize = (g: Grid): Size => (g.turns % 2 === 0 ? { width: g.page.width, height: g.page.height } : { width: g.page.height, height: g.page.width });
 
 /** From pixels of the grid's page to the picture as displayed, 0..1: the turn undone, then the pre-rotation, then the scale. */

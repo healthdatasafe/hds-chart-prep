@@ -1,5 +1,18 @@
 {
  "files": {
+  "tests/fixtures/generated/README.md": "9be15ed1934727e7dc6e8689bacd13a7242d7a665782655b1fe5373d6dac6043",
+  "tests/fixtures/generated/chart-01-scan-whole.jpg": "7a660a18fc96b3d352eb34e183fcfe869b841367d13ede356c2ed58c55a0b108",
+  "tests/fixtures/generated/chart-01-scan-whole.truth.json": "d5d8e9fb2133711e6157df8284ac60526fc8518b405b24b0b758fcd5699db256",
+  "tests/fixtures/generated/chart-02-photo-uneven-light.jpg": "0f12a6e4674126099db11f4428a97822659683ace75379feff859a4286f0963b",
+  "tests/fixtures/generated/chart-02-photo-uneven-light.truth.json": "f79eeca4f363bb8f5198f4faac6e5be0da0b28a41550112e995134c9ae15dac5",
+  "tests/fixtures/generated/chart-03-photo-cut-right.jpg": "6f9650a113e648dd829532f4ca81bd23ee005f0cb2cbee9196e581dc03f1554e",
+  "tests/fixtures/generated/chart-03-photo-cut-right.truth.json": "2972c9d4c39d7f5a6028ca940fa01b34838d7613f501ef505909d695194bde48",
+  "tests/fixtures/generated/chart-04-photo-cut-left.jpg": "d4f6ee5d912da501f5e99bbda6463173da9588a74789ee406020e7d35ff91778",
+  "tests/fixtures/generated/chart-04-photo-cut-left.truth.json": "b9e8fe36d43af1c5c65f2edd3addbddcf649d472dddf56e5b2825f7ab49c5e3d",
+  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.jpg": "7c84bfbb1d83836a6e0fa2d740d40996c7b9160bdf9f07c4687a6071639e0b0b",
+  "tests/fixtures/generated/chart-05-scan-stickers-red-ink.truth.json": "4ff8916b4998201dfaee2922c997d3217020a2fd6a5f46150986a2d63c3a9497",
+  "tests/fixtures/generated/chart-06-photo-turned-90.jpg": "a06656b046be698fdc25f18ab102d5ef7158bbceec74f1c1eabda67383b1b346",
+  "tests/fixtures/generated/chart-06-photo-turned-90.truth.json": "cb931217f4d6ffbc1b14c4166d0d55bfd02a5006dced2c72853fb543d58e2771",
   "tests/fixtures/hds-chart-prep.schema.json": "7b93d220af9e64724caca4f87558a6b69d65b56de2df77495dbe9b429b6e63f0",
   "tests/golden/drawn.mesh.json": "d3533401dec71f8d3b7020d9b3472005150633d7daa5b54a27f156ef1ff1bd66"
  }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+- Each box's `sticker` and `confidence` (`cells: 'stickers'`) now come from a second classifier, copied from the engine: it votes
+  only on the pixels outside pen strokes, so writing over a sticker no longer pulls its colour, and a white box is white with the
+  figure only if the dark marks in it are shaped and placed as the printed figure is. On a picture under 30 px a column, a yellow's
+  figure comes from the former classifier. `drawn` is unchanged. A green whose figure is told only by its lightness is never
+  pre-filled. On photographed charts, boxes keyed by eye: sure reads right 171 of 178 (before: 99 of 127, 27 of the wrong ones a
+  figure claimed on an empty box), pre-fills right 76 of 77 (before: 43 of 44). The check with `cells` takes about 15 % longer.
+- Core copy updated (was `c964878`, now `73cdaeb`; the grid code the lib copies is unchanged since `ed5c265`): when the right edge of the chart is missing from the picture and its printed
+  label column shows whole on the left, the check now reports `chart-cut` naming the right side, if the orientation is proven; it
+  named the left one, so the retake hint pointed at the wrong edge. No change on the private regression set.
+- Tests: six made-up chart pictures (`tests/fixtures/generated/`), drawn to look like photographed and scanned charts, with their
+  boxes' places and stickers. The whole ones pass with the mesh on every box; the one missing its right edge passes with a warning
+  naming that side; the one missing its left edge is blocked naming that side; every sure sticker and every pre-fill on them is the
+  drawn one.
+- The worker's size budget (`npm run check:size`) is raised from 21.5 to 24 kB gzip: the second sticker classifier brings the
+  worker to 23,063 B gzip.
+
 ## 0.2.0 (2026-12-04)
 
 - The reprocessed picture no longer has fewer pixels than the original anywhere on the grid. A column's width in it was the median of

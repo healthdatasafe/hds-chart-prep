@@ -1,6 +1,6 @@
 {
   "source": "the engine it was extracted from",
-  "commit": "c964878fbdf326f6f1b456dd4de906946c5e2a02",
+  "commit": "73cdaeb7c0ade9d8211cda146efe6a2cde16b049",
   "files": {
     "cells.ts": {
       "lerp": "d028c371669f13c88ae54a799690dd5c002a39d68933125f8819dbea3ab8fd76",
@@ -62,8 +62,8 @@
       "rowY": "a2e638ca67c0e82dc7ea5d39c589f71682009f8527b4f79fb53a952f276c09c0",
       "fitRows": "f465b789fe2279c7d4a4ce167521f63e2a4e9468a38a4963ed9bebd4ad7a4255",
       "stampContrast": "a08e038bd3fd592270fecc81098e945ed82dd393720621a0a87edc0d50a540ad",
-      "Candidate": "9cb3d1aec78f4090d7e1e3250e8de2758705a0f3db21a7e4f597f7fb71d7baf6",
-      "tryOrientation": "945dad9619fb2236cc8f3cb2b5adc33a38edc1053f64e2520fd55cc1de41099e",
+      "Candidate": "3bbdd0564be5be0a0e4f634749a6bb0f0d13f329f05a110fc1fbc1926e5b5454",
+      "tryOrientation": "d5c063ff6c11a20113cc7b93930497182835a6a1e048755b9adeb4fd4e13879d",
       "HEADER_NUMBERS_MIN": "873034088f3454651084bd948b30eed380f3b75ba73e7c006ef18b22566d8130",
       "STAMP_CONTRAST_MIN": "87a6ed9d38631f7520a24782433e8815ecfcb6307fc69bb3c91d7674ea7ef3b0",
       "OVER_TOP_MAX": "f8f205c6a1b1e252c33902abf56516e230d12e62420013356bfd5e0f58dd7426",
@@ -75,6 +75,7 @@
       "LABEL_ROWS": "a63d43c190265e46f5037c6ee289b91cc78e7d4fdb986c3e4c1d1f331f06f807",
       "LABEL_OVER": "2edc010b026253423f79debf215c349dbf3547cad52d7d6438e820524552f42a",
       "LABEL_ROWS_MIN": "87f9a663a1b3a3d8dda8bf0527c2bce1280cb3ec5e1f4579344551b025b79d70",
+      "LABEL_FRAME": "15711abd6a2ed4afabb95002da02f5bfc325c5d1fbbe316fac8f8a00876eee6d",
       "NARROW_MIN": "c4e1191af80e59ab47d9c6d35b02403190bbf253ce201c8e7e5e329adc583ff7",
       "NARROW": "41d9d6de8504f6470eae831f0aa5bfff0b196c75e18b5a2f5663ff384fb0340a",
       "quadGray": "5857e0894179ae00d2e563540bfec41edb9c46bb85a5074183e675e24f81630d",
@@ -85,7 +86,7 @@
       "column7Label": "43231717fd36a9feaf3c2ce9eb4b35c5fddf3b8d45e6cd84b12130c1478b1250",
       "PICTURE_SIDE": "16be1eb5afcf9dd4cbb9909250c1f6fb58247f02725c8c976587f09b670808aa",
       "placed": "f1f1b341e56a5a14ef8b496ff7cbff30caa014112315385efd6307edb3df663d",
-      "findGrid": "61cd38a0870504e6504d6ddf610da4839f649cca68dc84ebf03d9121d3141ecc",
+      "findGrid": "bfedbdc57f91b64fea43ad1556ea3ef8f88d73448d67927107cb70492fee9591",
       "cellQuad": "f5d3fa33b5e771c217566be6bc3a53ee99e783596375c05da48ff89f6a3b95b3"
     },
     "raster.ts": {
@@ -106,6 +107,26 @@
     "types.ts": {
       "StickerColour": "30e294257eaa30b82f6e94f66fd66494fbf3ae455f017fb3ffaf0da1b396c538",
       "Sticker": "cc8ddbfbfb0a04add31ef92de29fcb3f091db72e72e8fb9af105c4c48728b071"
+    },
+    "sticker-a.ts": {
+      "A_MIN_PX": "4124c27ebde4bceb4c98155b658587feed139a1d5aedd202fb1239dc8fcfea6d",
+      "hsv": "5666f342894d83b5fa6cc3b072e930a04115e36ef164f022ab911b5f77e9f9bc",
+      "paperOf": "e2d3672ba1954baad51c3ce410b6b2e4ca0be2c592bf2cb5998c17bf226221ba",
+      "Marks": "404b66344efab31fc526e003e6deb894de0666548d46fdfc05b403ff3c74b7b3",
+      "marksOf": "be1720f7b7a5313b9087435b31c7dff6527f7d34c7025114191dbf91027abfe0",
+      "ReadA": "432756ae9ef75e13522ff7aa230878900121db5f589d341c08c1449ead66a9d3",
+      "OptionsA": "b8379a39da4621820e80c0960960e3ecb8727bc9332849e499af8265794172d8",
+      "GUARD_NONE_ROWS": "6015bcd69b0075d4cee51f7ed8f214b9775b95d3fa43a04a0a31cd6fce6e03e3",
+      "GUARD_BABY_ROWS": "58473242a2c0391392ad1242de45f4240a3d63b5578267acd6b12b2b98fae1dd",
+      "GUARD_BABY_WIDE": "8de8de500fd3357a6bab6901d0922d890e0dc3896a680673144cea88ef953807",
+      "GUARD_CENTRE": "2fa6f9b866d5d2ad69f84fa43aa885e1b0b9664d5ab1195b9fe604b2a41a54ab",
+      "stickerA": "943325153d691738f3561ec513eacc75c4717f4cfc8cb1f16028f420c8598ec1",
+      "labOf": "644ff9154e7ff428b9b1ffc609209c344e4159e5fc49b139e18db478827c8ab3",
+      "PALE_A_MAX": "a51dfa45d3d30e2f9f50821d9d2315f4be98dcdc41c88f90d20e0301edd85253",
+      "PALE_B_MAX": "3096f383bdb28dc71653253032a88543d21fabd07a64fa51665a62a8eb5eff5a",
+      "PALE_LIGHT": "78b045c186406aa1f7e07c2fb2be4de93a2ec92b459d2f08aaf1066d829bcc30",
+      "paleGreen": "cfd432a0194372f28a4f1a329d42e4eff2459a6876682ac27efd18a1c3985341",
+      "columnPx": "e20e33b0fd4a315295ec8298a9ed8877e6780097b61b475641c1627a3c332616"
     }
   },
   "imports": {
@@ -151,6 +172,23 @@
       ]
     },
     "raster.ts": {},
-    "types.ts": {}
+    "types.ts": {},
+    "sticker-a.ts": {
+      "./cells.ts": [
+        "stickerOf",
+        "descriptionCrop",
+        "stampCrop"
+      ],
+      "./grid.ts": [
+        "Grid"
+      ],
+      "./raster.ts": [
+        "Raster"
+      ],
+      "./types.ts": [
+        "Sticker",
+        "StickerColour"
+      ]
+    }
   }
 }

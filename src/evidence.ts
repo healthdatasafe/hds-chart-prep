@@ -14,7 +14,7 @@ const EVIDENCE: Record<ThresholdName, string> = {
   minContrast: 'Synthetic: grey levels between a printed line and its paper, below which its edge is not used.',
   darkPaper: 'Synthetic: paper grey, as the server has it. A dark page can still be located: a measure, no warning, unless nothing is found.',
   prefillPx: 'Synthetic: below it the grid slips and the drawing test fails with a high confidence.',
-  prefillConfidence: 'Synthetic red and green stickers have 0.87 or more.',
+  prefillConfidence: 'Synthetic red and green stickers have 0.87 or more. Real, keyed by eye (244 boxes, 22 pages): 76 of 77 pre-fills right, the wrong one a figure hinted on a plain green.',
   tiltMin: 'Synthetic, degrees: the plain search bears about 10; below 3 the estimate changes nothing.',
   tiltStep: 'Synthetic, degrees on each side of the tilt, tried after a refusal: the tilt is off by 2 at most, so a try on each side is a last resort.',
   tiltBlock: 'Synthetic, degrees from which a refusal is put down to the tilt: the plain search bears about 10.',
