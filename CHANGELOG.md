@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 (2026-12-10)
+
+- **A near-miss `no-grid` gets a second look before the picture is blocked.** When the search refuses `no-grid` with a lattice
+  quality from 0.70 up to the core's bar (0.72), it searches once more on a copy shrunk to 1.06 times the work side, within the
+  time budget, and keeps that grid if it is found. Bench set v1 chart-v1-03, which the Reader reads whole, sat on the bar: 0.720
+  from libjpeg-turbo's decode (Chrome, and so the trainer), blocked; 0.729 from jpeg-js. It now passes at 0.723 with both. Not a
+  0.3.0 regression: the grid code and the bar are unchanged since `ed5c265`; the result depended on the decoder. The rest of set
+  v1 is unchanged with both decoders (11 and 12 still `chart-cut`, 19 still `rows-missing`). The core copy is unchanged.
+- Exports `secondLook`, `NEAR_GRID_QUALITY` and `SECOND_LOOK` from the check module; tests of when the second look runs.
+
 ## 0.3.0 (2026-12-08)
 
 - Each box's `sticker` and `confidence` (`cells: 'stickers'`) now come from a second classifier, copied from the engine: it votes
