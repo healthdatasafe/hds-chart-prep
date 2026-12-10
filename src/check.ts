@@ -55,6 +55,24 @@ export function locate (raster: Raster, options: { template?: Template } = {}): 
   return engineOf(options.template ?? FC_35X6).findGrid(raster);
 }
 
+/**
+ * A `no-grid` this close to the core's lattice bar (0.72) is a near miss, not a missing grid: the lines are there, and the
+ * resampling to the work size decided (a browser's JPEG decoder put bench chart-v1-03 at 0.720, another at 0.729; the Reader,
+ * from its own scale, reads it whole). One more look at a slightly larger copy before the picture is blocked.
+ */
+export const NEAR_GRID_QUALITY = 0.7;
+/** The second look's long side, over the work side. */
+export const SECOND_LOOK = 1.06;
+
+/** The second look's search, when the first refused with a near miss: its grid, or null (no look, or refused again). */
+export function secondLook (raster: Raster, first: Grid | GridRefusal, workSide: number, search: (r: Raster) => Grid | GridRefusal): Grid | null {
+  if (!('refused' in first) || first.refused !== 'no-grid' || first.quality === undefined || first.quality < NEAR_GRID_QUALITY) return null;
+  const side = Math.round(workSide * SECOND_LOOK);
+  if (workSide === 0 || Math.max(raster.width, raster.height) <= workSide) return null;
+  const again = search(shrink(raster, side).image);
+  return 'refused' in again ? null : again;
+}
+
 /** `missed`: a second search was called for and not run. `refusedAt`: the second search, refused too. */
 interface Turned { located: Grid | GridRefusal; pose?: Pose; estimateDeg?: number; missed?: true; refusedAt?: { image: Raster; refusal: GridRefusal } }
 
@@ -148,6 +166,10 @@ export function runCheck (raster: Raster, options: CheckOptions = {}, onStage: (
   let cost = predicted;
   const find = (r: Raster): Grid | GridRefusal => { const from = now(); const g = engine.findGrid(r); cost = Math.max(cost, now() - from); return g; };
   let turned: Turned = { located: options.located ?? find(work) };
+  if (options.located === undefined && cost <= left()) {
+    const again = secondLook(raster, turned.located, workSide, find);
+    if (again !== null) turned = { located: again };
+  }
   if ('refused' in turned.located && options.located === undefined && options.autoRotate !== false) {
     turned = searchRotated(work, turned.located, find, template.cols, thresholds, () => cost <= left());
   }
