@@ -43,13 +43,23 @@ function hsv (r: number, g: number, b: number): [number, number, number] {
 
 /** Colour of the blank paper beside a box. */
 function paperNear (g: Grid, row: number, col: number): [number, number, number] {
-  const c = descriptionCrop(g, row, col, 40);
-  const px: Array<[number, number, number, number]> = [];
-  for (let i = 0; i < c.data.length; i += 3) px.push([c.data[i] + c.data[i + 1] + c.data[i + 2], c.data[i], c.data[i + 1], c.data[i + 2]]);
-  px.sort((a, b) => b[0] - a[0]);
-  const n = Math.max(1, Math.floor(px.length / 5));
+  return brightestFifth(descriptionCrop(g, row, col, 40));
+}
+
+/** Average RGB over the lightest 20 % of a crop, ranked by r + g + b. */
+export function brightestFifth (c: Raster): [number, number, number] {
+  const d = c.data; const N = Math.floor(d.length / 3);
+  const n = Math.max(1, Math.floor(N / 5));
+  const hist = new Uint32Array(766);
+  for (let i = 0; i < N * 3; i += 3) hist[d[i] + d[i + 1] + d[i + 2]]++;
+  let b = 765; let above = 0;
+  while (b > 0 && above + hist[b] < n) { above += hist[b]; b--; }
+  let tie = n - above;
   const s = [0, 0, 0];
-  for (let k = 0; k < n; k++) for (let q = 0; q < 3; q++) s[q] += px[k][q + 1];
+  for (let i = 0; i < N * 3; i += 3) {
+    const v = d[i] + d[i + 1] + d[i + 2];
+    if (v > b || (v === b && tie > 0)) { if (v === b) tie--; s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+  }
   return [s[0] / n, s[1] / n, s[2] / n];
 }
 

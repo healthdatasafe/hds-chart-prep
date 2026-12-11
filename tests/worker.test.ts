@@ -56,7 +56,7 @@ privateTest('a real worker: stages, the result, the reprocessed picture', async 
       const stages: string[] = []; const t0 = performance.now();
       const { report, mesh, cells, preview } = await client.check(rgba(work(name)), { picture: { width: fixture(name).width, height: fixture(name).height }, budgetMs: 60000, preview: {}, onStage: (s) => stages.push(s) });
       console.log(`${name}: ${(performance.now() - t0).toFixed(0)} ms in the worker's client (${JSON.stringify(report.ms)})`);
-      assert.deepEqual(stages, ['cheap', 'grid', 'gates', 'cells', 'preview']);
+      assert.deepEqual(stages, ['cheap', 'form', 'grid', 'gates', 'cells', 'preview']);
       assert.deepEqual(mesh?.nodes, meshJson(gridOf(name), { width: 1, height: 1 }).nodes);
       assert.deepEqual([report.verdict, cells?.cells.length, preview !== undefined], ['ok', 210, true]);
       const t1 = performance.now();

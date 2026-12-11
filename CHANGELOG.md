@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 (2026-12-11)
+
+- **QualityReport v2 (breaking for a consumer that checks `v`).** `v` is now 2. New field `form` (`{ id, basis, margin }`): the
+  printed form the page was told to be before any grid search. New check `form-not-supported` (default level `block`), listed
+  right after `not-a-chart`. `template` is `none` when the form has no layout here. Hosts that pin 0.3.x are unaffected until
+  they re-pin.
+- **The form is told first.** `runCheck` (and so `assess`) runs the copied triage on the work raster before the grid search.
+  - A page of the other form the engine recognises (Marquette-like: a coloured band over four lines, per group of rows, under
+    about forty columns) is blocked `form-not-supported`, with no search, no grid and no mesh. The message names the form, in
+    English, French and Portuguese (`{form}` in the texts).
+  - Every other page is checked as before. On the private regression sets, every verdict, check level, message and mesh is
+    identical to 0.3.1; the report gains `form` and the new check row (`pass`).
+  - When the time budget allows the search but not the triage too, the search runs alone and the report has no `form`. So a slow
+    device gets no new `not-checked`; the server tells the form again.
+- `locate` tells the form first and may return a `FormRefusal` (`{ refused: 'form-not-supported', form, margin }`, test it with
+  `isFormRefusal`). `runCheck`'s `located` accepts one, and still tells the form of a grid or a grid refusal it is given.
+- Stage `form` (between `cheap` and `grid`) and `ms.form` in the report.
+- The worker's size budget goes from 24 to 26 kB gzip: it now carries the triage (about 24.6 kB).
+- Core copy updated (was `73cdaeb`, now `1a9f89b`). The line tools, the lattice span, the page cues and the triage are copied as
+  their own files (`src/core/ruling.ts`, `span.ts`, `marks.ts`, `triage.ts`). The grid code's results are unchanged; the cell
+  crops use faster pixel code with the same bytes.
+
 ## 0.3.1 (2026-12-10)
 
 - **A near-miss `no-grid` gets a second look before the picture is blocked.** When the search refuses `no-grid` with a lattice

@@ -47,10 +47,10 @@ privateTest('a slow device is not searched: unchecked, or blocked by a cheap gat
 
 /** The check of a tilted chart nobody can place, on a clock where the plain search took 3000 ms and nothing else takes any time. */
 function slowSearch (policy?: Partial<Record<CheckCode, 'warn'>>): QualityReport {
-  let t = 0; let cheap = false; let calls = 0;
-  // after the cheap stage the clock is read for the budget, for the stage, before the search, and after it
-  const now = (): number => { if (cheap && ++calls === 4) t += 3000; return t; };
-  return runCheck(preRotate(bare(), 20).image, { now, budgetMs: 5000, cells: 'none', policy }, (stage) => { if (stage === 'cheap') cheap = true; }).report;
+  let t = 0; let formed = false; let calls = 0;
+  // after the form stage the clock is read for the grid stage's start, before the search, and after it
+  const now = (): number => { if (formed && ++calls === 3) t += 3000; return t; };
+  return runCheck(preRotate(bare(), 20).image, { now, budgetMs: 5000, cells: 'none', policy }, (stage) => { if (stage === 'form') formed = true; }).report;
 }
 
 test('a busy device: no second search where the first took most of the budget; a budget miss is never a block', () => {
@@ -87,7 +87,7 @@ privateTest('a report cut short', () => {
 privateTest('the stages, in order, and what each adds', () => {
   const seen: string[] = [];
   const r = runCheck(work(FIXTURES[3]), { budgetMs: 0, preview: { maxSide: 800 }, picture: { width: 2200, height: 1650, exifOrientation: 6 }, decoder: 'jpeg-js' }, (s, p) => seen.push(`${s}:${['mesh', 'cells', 'preview'].filter((k) => k in p).join('+')}`));
-  assert.deepEqual(seen, ['cheap:', 'grid:mesh', 'gates:mesh', 'cells:mesh+cells', 'preview:mesh+cells+preview']);
+  assert.deepEqual(seen, ['cheap:', 'form:', 'grid:mesh', 'gates:mesh', 'cells:mesh+cells', 'preview:mesh+cells+preview']);
   assert.deepEqual([r.mesh?.picture.exifOrientation, r.mesh?.work.decoder, r.report.orientation], [6, 'jpeg-js', { state: 'proven', via: 'plain' }]);
   assert.ok(r.preview !== undefined && r.preview.width <= 801 && r.preview.data.length === r.preview.width * r.preview.height * 4);
 });
@@ -96,7 +96,7 @@ test('every message is one line of 90 characters at most, its longest side said'
   for (const [l, { texts, sides }] of Object.entries(MESSAGES)) {
     for (const c of Object.keys(texts) as MessageCode[]) {
       for (const side of Object.keys(sides)) {
-        const t = messageFor(c, l as Locale, { side });
+        const t = messageFor(c, l as Locale, { side, form: 'Marquette' });
         assert.ok(t.length <= 90 && t === t.trim() && !/[\n\r\t]|\s{2}/.test(t) && t.length > 3, `${l} ${c}: ${t.length} ${t}`);
       }
     }
@@ -114,7 +114,7 @@ test('every message in every language, with the same holes', () => {
     assert.deepEqual(Object.keys(MESSAGES[l].texts).sort(), want);
     for (const c of want as MessageCode[]) {
       assert.equal(holes(MESSAGES[l].texts[c]), holes(MESSAGES.en.texts[c]), `${l} ${c}`);
-      assert.ok(!/[{}]/.test(messageFor(c, l, { side: 'left' })));
+      assert.ok(!/[{}]/.test(messageFor(c, l, { side: 'left', form: 'Marquette' })));
     }
   }
   assert.equal(messageFor('chart-cut-side', 'fr', { side: 'top' }), 'Photographiez le tableau entier. Il semble coupé en haut.');

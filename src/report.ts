@@ -13,7 +13,7 @@ import { LIB } from './version.ts';
 export type Level = 'pass' | 'info' | 'warn' | 'block' | 'skipped';
 export type Basis = 'certain' | 'reader-refuses' | 'threshold' | 'measure-only';
 export type CheckCode = 'decode-failed' | 'decode-unsupported' | 'decode-too-large' | 'too-small' | 'low-resolution' | 'not-a-chart'
-  | 'no-grid' | 'chart-cut' | 'columns-missing' | 'rows-missing' | 'placement-not-proven' | 'tilted' | 'too-tilted' | 'blurred' | 'too-dark'
+  | 'form-not-supported' | 'no-grid' | 'chart-cut' | 'columns-missing' | 'rows-missing' | 'placement-not-proven' | 'tilted' | 'too-tilted' | 'blurred' | 'too-dark'
   | 'uneven-light' | 'not-checked';
 
 /** `side`: side of the picture as displayed. `columns`, `rows`: the chart's own numbers, from 1, inclusive. */
@@ -31,10 +31,19 @@ export interface Check {
   /** The finder's refusal text: logs only, never shown to a person. */
   detail?: string;
 }
+/**
+ * Which printed form the page is, before any grid search. `basis`: `signature`, cues of the form were seen; `default`, none were, and
+ * the page is checked as the layout this lib reads. `margin`: how far the cues are from the threshold, in column groups (1 at least).
+ */
+export interface FormFacts { id: 'creighton' | 'marquette'; basis: 'signature' | 'default'; margin: number }
 export interface QualityReport {
-  v: 1;
+  /** 2: `form` and the `form-not-supported` check (1 had neither). */
+  v: 2;
   lib: string;
+  /** The layout the picture was checked against; `none` when its form has no layout here (`form-not-supported`). */
   template: string;
+  /** Absent when the form was not looked at (a check stopped before it). */
+  form?: FormFacts;
   verdict: 'ok' | 'warn' | 'block' | 'unchecked';
   coverage: 'full' | 'cheap';
   grid: 'found' | 'partial' | 'none' | 'not-run';
@@ -55,7 +64,7 @@ export interface QualityReport {
   checks: Check[];
   /** Worst first; what the host shows. */
   messages: Array<{ code: MessageCode; params?: Record<string, string | number> }>;
-  ms: { total: number; probe: number; grid?: number; gates?: number; cells?: number };
+  ms: { total: number; probe: number; form?: number; grid?: number; gates?: number; cells?: number };
 }
 
 /** A located grid. `right`, `bottom`: the sides of the picture those of the chart face. `preRotationDeg`: found on a rotated copy. */
@@ -81,6 +90,7 @@ export interface Known {
   work: Size;
   /** Grey level of the page's paper, before the grid. */
   paper?: number;
+  form?: FormFacts;
   grid?: GridFacts;
   refusal?: GridRefusal;
   /** Refused as it is and on a level copy, by enough for the tilt to be the reason, unless it is no chart: the level copy's refusal. */
@@ -124,6 +134,9 @@ function checksOf (k: Known): Check[] {
     add(code, 'reader-refuses', looked ? fired : null, { provisional: true, ...(looked && fired ? { detail: refusal?.detail } : {}), ...(looked && fired && region !== undefined ? { region } : {}) });
   };
   refused('not-a-chart', notChart);
+  // the form, told before any search: a page of another form has no grid to look for
+  const other = k.form?.id === 'marquette';
+  add('form-not-supported', 'reader-refuses', k.form === undefined ? null : other, { provisional: true, ...(other ? { value: k.form?.margin, unit: 'count' as const } : {}) });
   refused('no-grid', r?.code === 'no-grid' && !notChart);
   if (level?.code === 'chart-cut' && level.side !== undefined) add('chart-cut', 'reader-refuses', true, { provisional: true, detail: k.tilted?.detail, region: { side: level.side } });
   else refused('chart-cut', r?.code === 'chart-cut' && !notChart, r?.side === undefined ? undefined : { side: r.side });
@@ -169,6 +182,8 @@ function messagesOf (checks: Check[], none: boolean): QualityReport['messages'] 
     if (c.code === 'uneven-light' || out.some((m) => m.code === c.code)) continue;
     const side = c.region?.side;
     const code: MessageCode = c.code === 'chart-cut' && side !== undefined ? 'chart-cut-side' : c.code;
+    // the form is named in the message: the only other form told apart is Marquette's
+    if (c.code === 'form-not-supported') { out.push({ code, params: { form: 'Marquette' } }); continue; }
     out.push(side === undefined ? { code } : { code, params: { side } });
   }
   return out.length === 0 ? [{ code: 'ok' }] : out;
@@ -182,12 +197,14 @@ function finish (report: Omit<QualityReport, 'verdict' | 'messages'>): QualityRe
 
 /** The report of what is known. Plain JSON. */
 export function reportOf (k: Known): QualityReport {
-  const { grid, refusal } = k;
+  const { grid, refusal } = k; const other = k.form?.id === 'marquette';
   return finish({
-    v: 1,
+    v: 2,
     lib: LIB,
-    template: k.template.id,
-    coverage: k.stopped === undefined && (refusal !== undefined || k.gates !== undefined) ? 'full' : 'cheap',
+    template: other ? 'none' : k.template.id,
+    ...(k.form === undefined ? {} : { form: { ...k.form } }),
+    // a page of another form is fully checked once its form is known
+    coverage: k.stopped === undefined && (other || refusal !== undefined || k.gates !== undefined) ? 'full' : 'cheap',
     grid: grid !== undefined ? 'found' : refusal === undefined ? 'not-run' : refusal.refused === 'partial-grid' ? 'partial' : 'none',
     ...(grid === undefined ? {} : { turns: grid.turns, cols: grid.cols, rows: grid.rows, quality: grid.quality }),
     orientation: {
@@ -205,7 +222,7 @@ export function reportOf (k: Known): QualityReport {
 
 /** A report of one check, when there is nothing else to say: a file not decoded, no answer in time. */
 export function bareReport (template: string, check: Check, picture: Size, work: Size, ms = 0): QualityReport {
-  return finish({ v: 1, lib: LIB, template, coverage: 'cheap', grid: 'not-run', orientation: { state: 'not-run' }, picture, work, checks: [check], ms: { total: ms, probe: 0 } });
+  return finish({ v: 2, lib: LIB, template, coverage: 'cheap', grid: 'not-run', orientation: { state: 'not-run' }, picture, work, checks: [check], ms: { total: ms, probe: 0 } });
 }
 
 /** A report cut short from outside: its time was over. A report whose checks are complete stays as it is. */

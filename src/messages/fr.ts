@@ -9,6 +9,7 @@ export const fr = {
     'too-small': 'Rapprochez-vous. Le tableau doit remplir la photo.',
     'low-resolution': 'Rapprochez-vous si possible. Le tableau est petit sur la photo.',
     'not-a-chart': 'Photographiez le tableau entier, net et bien éclairé. Nous ne le voyons pas.',
+    'form-not-supported': 'Seuls les tableaux Creighton sont lus pour l’instant. Ceci est un tableau {form}.',
     'no-grid': 'Posez le tableau à plat, bien éclairé, et photographiez la page entière.',
     'too-dark': 'Reprenez la photo avec plus de lumière. Elle est trop sombre.',
     'chart-cut': 'Photographiez le tableau entier. Une partie est hors de la photo.',

@@ -41,6 +41,7 @@ export const DEFAULT_POLICY: Record<CheckCode, Level> = {
   'too-small': 'block',
   'low-resolution': 'warn',
   'not-a-chart': 'block',
+  'form-not-supported': 'block',
   'no-grid': 'block',
   'chart-cut': 'block',
   'columns-missing': 'warn',

@@ -9,6 +9,7 @@ export const ptBR = {
     'too-small': 'Chegue mais perto. O gráfico deve ocupar a foto.',
     'low-resolution': 'Chegue mais perto se puder. O gráfico está pequeno na foto.',
     'not-a-chart': 'Fotografe o gráfico inteiro, nítido, com boa luz. Não conseguimos vê-lo.',
+    'form-not-supported': 'Por enquanto, só gráficos Creighton podem ser lidos. Este é um gráfico {form}.',
     'no-grid': 'Coloque o gráfico plano, com boa luz, e fotografe a página inteira.',
     'too-dark': 'Tire outra foto com mais luz. Esta está escura demais.',
     'chart-cut': 'Fotografe o gráfico inteiro. Uma parte ficou fora da foto.',

@@ -57,7 +57,7 @@ export function boxToOriginal (payload: ReprocessedPayload, [x, y, w, h]: Box): 
   return around([[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([u, v]) => map([u / 100, v / 100])));
 }
 
-/** The box of the original around a day of a cycle row (`row`, `col` from 0: every box of it); null when there is none, or off the original. */
+/** The box of the original around a day of a cycle row (`row` and `col` counted from 0: every box of it); null when there is none, or off the original. */
 export function cellBoxInOriginal (payload: ReprocessedPayload | MeshPayload, row: number, col: number): Box | null {
   const mesh = validMesh(payload) ? payload : validLattice(payload) ? payload.original : null;
   if (mesh === null) throw new MeshMismatch('malformed payload');

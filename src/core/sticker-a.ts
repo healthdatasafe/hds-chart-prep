@@ -14,7 +14,7 @@ function hsv (r: number, g: number, b: number): [number, number, number] {
   return [h, mx === 0 ? 0 : d / mx, mx];
 }
 
-/** Mean colour of the brightest fifth of a picture. */
+/** Average RGB over the lightest 20 % of a picture. */
 export function paperOf (c: Raster): [number, number, number] {
   const px: number[][] = []; for (let i = 0; i < c.data.length; i += 3) px.push([c.data[i] + c.data[i + 1] + c.data[i + 2], c.data[i], c.data[i + 1], c.data[i + 2]]);
   px.sort((a, b) => b[0] - a[0]); const n = Math.max(1, Math.floor(px.length / 5)); const s = [0, 0, 0];
@@ -52,7 +52,7 @@ export function marksOf (stamp: Raster, paper: [number, number, number]): Marks 
 }
 
 /** Its answer: colour, figure seen, confidence 0 to 1, mean colour left after strokes, share of stroke pixels. */
-export interface ReadA { colour: StickerColour; baby: boolean; confidence: number; mean: [number, number, number]; drawShare: number; marks?: Marks }
+export interface ReadA { colour: StickerColour; baby: boolean; confidence: number; mean: [number, number, number]; drawShare: number; marks?: Marks; votes?: Record<string, number>; paleLight?: true }
 /** `guard`: the figure test on white; `pale`: the light-green rule. */
 export interface OptionsA { guard?: boolean; pale?: boolean }
 
@@ -102,28 +102,30 @@ export function stickerA (stamp: Raster, paper: [number, number, number], option
   }
   const drawShare = coreIn / Math.max(1, inn);
   const mean: [number, number, number] = [sum[0] / Math.max(1, n), sum[1] / Math.max(1, n), sum[2] / Math.max(1, n)];
+  const shares: Record<string, number> = Object.fromEntries(Object.entries(votes).map(([k, v]) => [k, v / Math.max(1, n)]));
+  const out = (a: Omit<ReadA, 'votes'>): ReadA => ({ ...a, votes: shares });
   const top = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
   let conf = top[1] / Math.max(1, n);
-  if (n < inn * 0.3 || conf < 0.35) return { colour: 'unknown', baby: false, confidence: conf, mean, drawShare };
+  if (n < inn * 0.3 || conf < 0.35) return out({ colour: 'unknown', baby: false, confidence: conf, mean, drawShare });
   const colour = (top[0] === 'lightgreen' ? 'green' : top[0]) as StickerColour;
   if (colour === 'white') {
-    if (drawShare < 0.04) return { colour: 'none', baby: false, confidence: Math.min(conf, 1 - drawShare * 10), mean, drawShare };
+    if (drawShare < 0.04) return out({ colour: 'none', baby: false, confidence: Math.min(conf, 1 - drawShare * 10), mean, drawShare });
     conf = Math.min(conf, drawShare >= 0.08 ? 1 : 0.6);
     if (GUARD) {
       const m = marksOf(stamp, paper);
-      if (m.rows < GUARD_NONE_ROWS) return { colour: 'none', baby: false, confidence: 0.85, mean, drawShare, marks: m };
-      if (m.rows < GUARD_BABY_ROWS || m.wide < GUARD_BABY_WIDE || m.centre > GUARD_CENTRE) return { colour: 'unknown', baby: false, confidence: 0.5, mean, drawShare, marks: m };
-      return { colour: 'white', baby: true, confidence: conf, mean, drawShare, marks: m };
+      if (m.rows < GUARD_NONE_ROWS) return out({ colour: 'none', baby: false, confidence: 0.85, mean, drawShare, marks: m });
+      if (m.rows < GUARD_BABY_ROWS || m.wide < GUARD_BABY_WIDE || m.centre > GUARD_CENTRE) return out({ colour: 'unknown', baby: false, confidence: 0.5, mean, drawShare, marks: m });
+      return out({ colour: 'white', baby: true, confidence: conf, mean, drawShare, marks: m });
     }
-    return { colour: 'white', baby: true, confidence: conf, mean, drawShare };
+    return out({ colour: 'white', baby: true, confidence: conf, mean, drawShare });
   }
   const baby = colour === 'red' ? false : top[0] === 'lightgreen' ? drawShare >= 0.04 : drawShare >= 0.06;
   if (top[0] === 'lightgreen' && drawShare < 0.04) conf = Math.min(conf, 0.6);
   if (options.pale === true && colour === 'green' && conf < 0.8) {
     const p = paleGreen(mean);
-    if (p !== null) return { colour: 'green', baby: p.light || drawShare >= 0.04, confidence: 0.85, mean, drawShare };
+    if (p !== null) return out({ colour: 'green', baby: p.light || drawShare >= 0.04, confidence: 0.85, mean, drawShare, ...(p.light && drawShare < 0.04 ? { paleLight: true as const } : {}) });
   }
-  return { colour, baby, confidence: conf, mean, drawShare };
+  return out({ colour, baby, confidence: conf, mean, drawShare });
 }
 
 /** CIE Lab of an sRGB colour. */
