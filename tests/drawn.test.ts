@@ -17,7 +17,7 @@ const look = (r: Raster): QualityReport => runCheck(r, { budgetMs: 0, cells: 'no
 
 test('located where it was drawn', () => {
   const g = locate(work);
-  assert.ok(!('refused' in g), 'refused' in g ? g.detail : '');
+  assert.ok(!('refused' in g), 'refused' in g ? ('detail' in g ? g.detail : g.refused) : '');
   assert.deepEqual([g.turns, g.cols, g.rows], [0, 35, 6]);
   const off = offsets(pixels(meshJson(g, size)), drawn.nodes);
   assert.ok(p95(off) <= 0.1 && Math.max(...off) <= 0.2, `p95 ${p95(off)} max ${Math.max(...off)}`);
