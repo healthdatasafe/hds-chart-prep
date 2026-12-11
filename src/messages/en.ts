@@ -9,6 +9,7 @@ export const en = {
     'too-small': 'Move closer. The chart must fill the photo.',
     'low-resolution': 'Move closer if you can. The chart is small in the photo.',
     'not-a-chart': 'Photograph the whole chart, sharp, in good light. We cannot see it.',
+    'form-not-supported': 'Only Creighton charts can be read for now. This one is a {form} chart.',
     'no-grid': 'Lay the chart flat, in good light, and photograph the whole page.',
     'too-dark': 'Take the photo again in better light. It is too dark.',
     'chart-cut': 'Photograph the whole chart. Part of it is outside the photo.',

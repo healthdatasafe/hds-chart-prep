@@ -1,5 +1,7 @@
 /** Finds the printed lattice of a page: a header line of boxes, then rows of two boxes, whichever way the page is turned by 90 degrees. */
-import { gray, rotate, shrink } from './raster.ts';
+import { chain, mapsOf, peaks, rowProfile, support, verticalLines, xAt } from './ruling.ts';
+import { latticeOf } from './span.ts';
+import { rotate, shrink } from './raster.ts';
 import type { Pt, Raster } from './raster.ts';
 
 /** Id of the only layout this finder knows. */
@@ -22,212 +24,6 @@ export interface Grid {
 }
 /** Why a page has no located lattice. `detail` is for logs. */
 export interface GridRefusal { refused: 'no-grid' | 'partial-grid'; detail: string; quality?: number; seen?: number; side?: 'left' | 'bottom' | 'right' | 'top' }
-
-/** Masks of a page: long vertical ink, long horizontal ink, all ink. */
-export interface Maps { w: number; h: number; v: Uint8Array; hz: Uint8Array; thick: Uint8Array }
-
-/** Pixels darker than their surroundings. */
-function inkOf (g: Uint8Array, w: number, h: number): Uint8Array {
-  const I = new Float64Array((w + 1) * (h + 1));
-  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
-  const R = Math.max(8, Math.round(Math.max(w, h) / 90));
-  const out = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    const y0 = Math.max(0, y - R); const y1 = Math.min(h, y + R + 1);
-    for (let x = 0; x < w; x++) {
-      const x0 = Math.max(0, x - R); const x1 = Math.min(w, x + R + 1);
-      const m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
-      if (g[y * w + x] < m * 0.93 - 2) out[y * w + x] = 1;
-    }
-  }
-  return out;
-}
-
-/** Keeps ink belonging to long, thin, nearly vertical strokes. Lengths in px. */
-function runMask (ink: Uint8Array, w: number, h: number, len: number, maxThick: number): Uint8Array {
-  const up = new Uint16Array(w * h); const down = new Uint16Array(w * h);
-  const at = (a: Uint16Array, x: number, y: number): number => (x < 0 || x >= w || y < 0 || y >= h ? 0 : a[y * w + x]);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x] === 1) up[y * w + x] = 1 + Math.max(at(up, x, y - 1), at(up, x - 1, y - 1) - 2, at(up, x + 1, y - 1) - 2, 0);
-  for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) if (ink[y * w + x] === 1) down[y * w + x] = 1 + Math.max(at(down, x, y + 1), at(down, x - 1, y + 1) - 2, at(down, x + 1, y + 1) - 2, 0);
-  const out = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    let x = 0;
-    while (x < w) {
-      if (ink[y * w + x] === 0) { x++; continue; }
-      let e = x; while (e < w && ink[y * w + e] === 1) e++;
-      if (e - x <= maxThick) for (let q = x; q < e; q++) if (up[y * w + q] + down[y * w + q] - 1 >= len) out[y * w + q] = 1;
-      x = e;
-    }
-  }
-  return out;
-}
-
-/** Swaps rows and columns. */
-function transpose (a: Uint8Array, w: number, h: number): Uint8Array {
-  const o = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[x * h + y] = a[y * w + x];
-  return o;
-}
-
-/** The masks of a raster. */
-export function mapsOf (im: Raster): Maps {
-  const { width: w, height: h } = im;
-  const ink = inkOf(gray(im), w, h);
-  const long = Math.max(w, h);
-  const thickMax = Math.max(6, Math.round(long / 130));
-  const v = runMask(ink, w, h, Math.round(long / 52), thickMax);
-  const hz = transpose(runMask(transpose(ink, w, h), h, w, Math.round(long / 60), thickMax), h, w);
-  return { w, h, v, hz, thick: ink };
-}
-
-/** A line given by its x at the first and last pixel rows, and its strength. */
-export interface VLine { a: number; b: number; s: number }
-
-/** Votes over slope and position, then keeps local maxima. */
-export function verticalLines (m: Maps, y0: number, y1: number): VLine[] {
-  const { w, h, v } = m;
-  const slopes: number[] = []; for (let t = -0.36; t <= 0.361; t += 0.01) slopes.push(t);
-  const ym = (y0 + y1) / 2;
-  const acc = slopes.map(() => new Float32Array(w));
-  for (let y = y0; y < y1; y += 1) {
-    for (let x = 0; x < w; x++) {
-      if (v[y * w + x] === 0) continue;
-      for (let k = 0; k < slopes.length; k++) { const c = Math.round(x - slopes[k] * (y - ym)); if (c >= 0 && c < w) acc[k][c]++; }
-    }
-  }
-  const best = new Float32Array(w); const bk = new Int16Array(w);
-  for (let c = 0; c < w; c++) {
-    for (let k = 0; k < slopes.length; k++) {
-      const q = acc[k][c] + 0.6 * ((c > 0 ? acc[k][c - 1] : 0) + (c + 1 < w ? acc[k][c + 1] : 0));
-      if (q > best[c]) { best[c] = q; bk[c] = k; }
-    }
-  }
-  const need = (y1 - y0) * 0.35;
-  const out: VLine[] = [];
-  for (let c = 1; c + 1 < w; c++) {
-    if (best[c] < need) continue;
-    let top = true;
-    for (let d = -5; d <= 5; d++) if (c + d >= 0 && c + d < w && (best[c + d] > best[c] || (best[c + d] === best[c] && d < 0))) { top = false; break; }
-    if (!top) continue;
-    const t = slopes[bk[c]];
-    out.push({ a: c + t * (0 - ym), b: c + t * (h - ym), s: best[c] });
-  }
-  const strong = out.map((l) => l.s).sort((a, b) => b - a)[Math.min(out.length - 1, 24)] ?? 0;
-  return out.filter((l) => l.s >= strong * 0.5);
-}
-
-/** x of a line at a height. */
-const xAt = (l: VLine, y: number, h: number): number => l.a + (l.b - l.a) * y / h;
-
-/** Picks the longest run of lines with a regular step and numbers them from 0. */
-export function chain (lines: VLine[], yRef: number, h: number, w: number): Array<{ i: number; line: VLine }> {
-  const xs = lines.map((l) => xAt(l, yRef, h));
-  const diffs: number[] = [];
-  for (let k = 1; k < xs.length; k++) { const d = xs[k] - xs[k - 1]; if (d > w / 130) diffs.push(d); }
-  if (diffs.length < 8) return [];
-  let bestChain: Array<{ i: number; line: VLine }> = [];
-  let bestValue = 0;
-  const sorted = [...diffs].sort((a, b) => a - b);
-  const seeds = new Set<number>();
-  for (const q of [0.15, 0.3, 0.4, 0.5, 0.6, 0.75]) seeds.add(sorted[Math.floor(sorted.length * q)]);
-  for (const d0 of seeds) {
-    for (let start = 0; start < xs.length; start += Math.max(1, Math.floor(xs.length / 14))) {
-      const walk = (dir: 1 | -1): Array<{ i: number; k: number }> => {
-        const out: Array<{ i: number; k: number }> = [];
-        let x = xs[start]; let d = d0; let i = 0; let miss = 0; let lastX = x; let lastI = 0;
-        while (miss <= 2) {
-          i += dir; x = lastX + dir * d * Math.abs(i - lastI);
-          let b = -1; let bd = d * 0.24;
-          for (let k = 0; k < xs.length; k++) { const e = Math.abs(xs[k] - x); if (e < bd) { bd = e; b = k; } }
-          if (b === -1) { miss++; continue; }
-          const step = Math.abs(xs[b] - lastX) / Math.abs(i - lastI);
-          d = 0.75 * d + 0.25 * step;
-          lastX = xs[b]; lastI = i; miss = 0; out.push({ i, k: b });
-        }
-        return out;
-      };
-      const all = [...walk(-1).reverse(), { i: 0, k: start }, ...walk(1)];
-      const span = all[all.length - 1].i - all[0].i + 1;
-      const value = all.length - 0.8 * (span - all.length);
-      if (value > bestValue) { bestValue = value; bestChain = all.map((e) => ({ i: e.i, line: lines[e.k] })); }
-    }
-  }
-  const par = [0, 1].map((k) => bestChain.filter((e) => Math.abs(e.i) % 2 === k));
-  const mean = par.map((l) => (l.length === 0 ? 0 : l.reduce((a, e) => a + e.line.s, 0) / l.length));
-  if (bestChain.length > 44 || Math.min(mean[0], mean[1]) < 0.5 * Math.max(mean[0], mean[1])) {
-    if (bestChain.length > 44) bestChain = (mean[0] >= mean[1] ? par[0] : par[1]).map((e) => ({ i: Math.floor(e.i / 2), line: e.line }));
-  }
-  const min = Math.min(...bestChain.map((e) => e.i));
-  return bestChain.map((e) => ({ i: e.i - min, line: e.line }));
-}
-
-/** Fits positions along an axis seen in perspective, as a function of the index. */
-function projective1d (pts: Array<[number, number]>): (i: number) => number {
-  const n = pts.length; let A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; const b = [0, 0, 0];
-  for (const [i, x] of pts) { const row = [i, 1, -i * x]; for (let k = 0; k < 3; k++) { b[k] += row[k] * x; for (let j = 0; j < 3; j++) A[k][j] += row[k] * row[j]; } }
-  A = A.map((r) => [...r]);
-  const s = solve3(A, b);
-  if (s === null || n < 4) return (i) => pts[0][1] + (pts[n - 1][1] - pts[0][1]) * (i - pts[0][0]) / (pts[n - 1][0] - pts[0][0]);
-  return (i) => (s[0] * i + s[1]) / (s[2] * i + 1);
-}
-/** A 3 by 3 linear system. */
-function solve3 (A: number[][], b: number[]): [number, number, number] | null {
-  const d = (m: number[][]): number => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-  const D = d(A); if (Math.abs(D) < 1e-9) return null;
-  const c = (k: number): number => d(A.map((r, i) => r.map((v, j) => (j === k ? b[i] : v))));
-  return [c(0) / D, c(1) / D, c(2) / D];
-}
-
-/** How much of a segment has mask pixels within `tol` px. */
-function support (mask: Uint8Array, w: number, h: number, p: Pt, q: Pt, vertical: boolean, tol: number): number {
-  const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1])));
-  let hit = 0;
-  for (let k = 0; k < n; k++) {
-    const x = p[0] + (q[0] - p[0]) * k / (n - 1); const y = p[1] + (q[1] - p[1]) * k / (n - 1);
-    for (let d = -tol; d <= tol; d++) {
-      const xx = Math.round(vertical ? x + d : x); const yy = Math.round(vertical ? y : y + d);
-      if (xx >= 0 && yy >= 0 && xx < w && yy < h && mask[yy * w + xx] === 1) { hit++; break; }
-    }
-  }
-  return hit / n;
-}
-
-/** Strength and slope of a horizontal line at each y, between two column lines. */
-interface RowProfile { s: Float32Array; m: Float32Array; xc: number; x0: (y: number) => number; x1: (y: number) => number }
-
-/** Scans every y with a range of slopes. */
-function rowProfile (m: Maps, left: VLine, right: VLine, globalSlope: number): RowProfile {
-  const s = new Float32Array(m.h); const sl = new Float32Array(m.h);
-  for (let y = 0; y < m.h; y++) {
-    const xa = xAt(left, y, m.h); const xb = xAt(right, y, m.h); const xc = (xa + xb) / 2;
-    const n = 36;
-    for (let t = globalSlope - 0.14; t <= globalSlope + 0.141; t += 0.0125) {
-      let hit = 0;
-      for (let k = 0; k <= n; k++) {
-        const x = Math.round(xa + (xb - xa) * (0.04 + 0.92 * k / n)); const yy = Math.round(y + t * (x - xc));
-        if (x < 0 || x >= m.w || yy < 1 || yy + 1 >= m.h) continue;
-        if (m.hz[yy * m.w + x] === 1 || m.hz[(yy - 1) * m.w + x] === 1 || m.hz[(yy + 1) * m.w + x] === 1) hit++;
-      }
-      const f = hit / (n + 1);
-      if (f > s[y]) { s[y] = f; sl[y] = t; }
-    }
-  }
-  return { s, m: sl, xc: 0, x0: (y) => xAt(left, y, m.h), x1: (y) => xAt(right, y, m.h) };
-}
-
-/** Local maxima of a profile. */
-function peaks (p: RowProfile, min: number, gap: number): Array<{ y: number; s: number; m: number }> {
-  const out: Array<{ y: number; s: number; m: number }> = [];
-  for (let y = 1; y + 1 < p.s.length; y++) {
-    if (p.s[y] < min) continue;
-    let top = true;
-    for (let d = -gap; d <= gap; d++) { const q = p.s[y + d] ?? 0; if (q > p.s[y] || (q === p.s[y] && d < 0)) { top = false; break; } }
-    if (!top) continue;
-    let e = y; while (e + 1 < p.s.length && p.s[e + 1] === p.s[y]) e++;
-    out.push({ y: (y + e) / 2, s: p.s[y], m: p.m[Math.round((y + e) / 2)] });
-  }
-  return out;
-}
 
 /** Positions of the horizontal lines as a small parametric model. */
 interface RowModel { y0: number; P: number; q: number; f: number; hd: number; score: number; rows: number }
@@ -289,10 +85,10 @@ function stampContrast (im: Raster, mesh: Pt[][], rows: number, cols: number): n
 }
 
 /** One quarter turn with a lattice, and the cues used to judge it. */
-interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; leftCut: string | null; rightCut?: number; seen: number }
+interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; leftCut: string | null; label?: true; rightCut?: number; seen: number }
 
 /** Builds the lattice of the input turned by `turns`, or says why it cannot. */
-function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRefusal {
+function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): Candidate | GridRefusal {
   const page = rotate(full, turns);
   const { image: im, scale } = shrink(page, 1700);
   const m = mapsOf(im);
@@ -300,35 +96,8 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
   const lines = verticalLines(m, Math.round(h * 0.15), Math.round(h * 0.85));
   const ch = chain(lines, h / 2, h, w);
   if (ch.length < 12) return { refused: 'no-grid', detail: `${ch.length} evenly spaced lines` };
-  const maxI = Math.max(...ch.map((c) => c.i));
-  const fa = projective1d(ch.map((c) => [c.i, c.line.a])); const fb = projective1d(ch.map((c) => [c.i, c.line.b]));
-  const lat = (i: number): VLine => {
-    const own = ch.find((c) => c.i === i);
-    const a = fa(i); const b = fb(i);
-    if (own !== undefined && Math.abs(own.line.a - a) + Math.abs(own.line.b - b) < 0.5 * Math.abs(fa(1) - fa(0))) return { a: own.line.a * 0.5 + a * 0.5, b: own.line.b * 0.5 + b * 0.5, s: own.line.s };
-    return { a, b, s: 0 };
-  };
-  const colW = (xAt(lat(maxI), h / 2, h) - xAt(lat(0), h / 2, h)) / maxI;
-  const inkWidth = (l: VLine): number => {
-    let s = 0; let n = 0;
-    for (let y = Math.round(h * 0.2); y < h * 0.8; y += 3) {
-      const x = Math.round(xAt(l, y, h)); let a = 0;
-      for (let d = -7; d <= 7; d++) { const xx = x + d; if (xx >= 0 && xx < w && m.v[y * w + xx] === 1) a++; }
-      if (a > 0) { s += a; n++; }
-    }
-    return n < 5 ? 0 : s / n;
-  };
-  const widths = Array.from({ length: maxI + 1 }, (_, i) => inkWidth(lat(i)));
-  const hSpan = (i: number): number => {
-    const l = lat(i); const r = lat(i + 1); let hit = 0;
-    for (let y = 0; y < h; y++) { const x = Math.round(xAt(l, y, h) * 0.5 + xAt(r, y, h) * 0.5); if (x >= 0 && x < w && m.hz[y * w + x] === 1) hit++; }
-    return hit;
-  };
-  const spans = Array.from({ length: maxI }, (_, i) => hSpan(i));
-  const medSpan = [...spans].sort((a, b) => a - b)[Math.floor(spans.length / 2)];
-  let lo = 0; let hi = maxI;
-  while (lo < hi && spans[lo] < medSpan * 0.4) lo++;
-  while (hi > lo && spans[hi - 1] < medSpan * 0.4) hi--;
+  const { lat, maxI, colW, widths, medSpan, lo, hi: ruledHi } = latticeOf(m, ch);
+  let hi = ruledHi;
   const lineYs = (i: number): number[] => {
     const l = lat(i); const r = lat(i + 1); const out: number[] = []; let from = -1;
     for (let y = 0; y <= h; y++) {
@@ -368,7 +137,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
     }
   }
   const labelMoved = label !== undefined && label !== bestOff;
-  if (label !== undefined && !(labelMoved && Math.min(hi, label + COLS) - label >= COLS)) bestOff = label;
+  if (label !== undefined && (moves35 || !(labelMoved && Math.min(hi, label + COLS) - label >= COLS))) bestOff = label;
   const first = bestOff; const last = Math.min(hi, bestOff + COLS);
   if (first < lo) {
     const xl = xAt(lat(lo), h / 2, h);
@@ -517,7 +286,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3): Candidate | GridRe
   for (let c = 0; c < 5; c++) leftRight += boxInk(c) - boxInk(cols - 1 - c);
   const overTop = beyond(0, -1); const over = overTop + beyond(1 + rows * 2, 1);
   const inPage = mesh.map((row) => row.map(([x, y]) => [x / scale, y / scale] as Pt));
-  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, leftCut, ...(rightCut ? { rightCut: cols } : {}), seen: found };
+  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found };
 }
 
 /** Share, 0 to 1, of header boxes that must show print. */
@@ -659,14 +428,18 @@ const PICTURE_SIDE = ['left', 'bottom', 'right', 'top'] as const;
 /** The three placement cues together. */
 const placed = (g: Candidate): boolean => g.numbered >= HEADER_NUMBERS_MIN && g.overTop < OVER_TOP_MAX && g.contrast >= STAMP_CONTRAST_MIN;
 
+/** `pastLine`: a whole lattice may be shifted to start right of the printed side column. */
+export interface FindGridOptions {
+  pastLine?: boolean;
+}
 /** Tries the four quarter turns and returns the best lattice when every check passes, else a refusal. */
-export function findGrid (image: Raster): Grid | GridRefusal {
+export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRefusal {
   let best: Candidate | null = null; let none: GridRefusal | null = null;
   interface Cut { detail: string; seen: number; turns: 0 | 1 | 2 | 3 }
   const cuts: Cut[] = [];
   const seeCut = (detail: string, seen: number, turns: 0 | 1 | 2 | 3): void => { cuts.push({ detail, seen, turns }); };
   for (const turns of [0, 1, 2, 3] as const) {
-    const g = tryOrientation(image, turns);
+    const g = tryOrientation(image, turns, o.pastLine === true);
     if ('refused' in g) {
       if (g.refused === 'no-grid') none = g; else seeCut(g.detail, g.seen ?? 0, turns);
       continue;
@@ -705,6 +478,8 @@ export function findGrid (image: Raster): Grid | GridRefusal {
     if (days.start === 15 && column7Label(best.grid)) return { refused: 'partial-grid', detail: 'grid placement not proven: the header\'s numbers and the printed label disagree', quality: best.grid.quality };
     if (days.start !== undefined) return said({ detail: `left columns missing (${days.start === 8 ? '7' : '14 or more'}: the header's numbers do not start at 1)`, seen: best.seen, turns: best.grid.turns });
     if (!days.shown && !column7Label(best.grid)) return { refused: 'partial-grid', detail: `grid placement not proven: ${best.grid.cols} columns, the header's numbers do not show the first`, quality: best.grid.quality };
+  } else if (best.label === true && !days.shown) {
+    return { refused: 'partial-grid', detail: 'grid placement not proven: the label column found, the header\'s numbers do not show day 1 first', quality: best.grid.quality };
   } else if (days.start !== undefined && narrowNumbers(widths) >= NARROW_MIN) {
     return { refused: 'partial-grid', detail: 'grid placement not proven: the header\'s numbers do not start at 1', quality: best.grid.quality };
   }

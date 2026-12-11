@@ -24,7 +24,7 @@ test('src/core agrees with its lock; a comment moves nothing', () => {
 test('a planted change of a token, a new or lost declaration, a foreign import fail the lock', () => {
   const files = coreFiles(); const lock = readLock();
   const with_ = (file: string, f: (t: string) => string): string[] => differences({ ...files, [file]: f(files[file]) }, lock);
-  assert.deepEqual(with_('grid.ts', (t) => t.replace('m * 0.93 - 2', 'm * 0.94 - 2')), ['grid.ts: inkOf differs']);
+  assert.deepEqual(with_('ruling.ts', (t) => t.replace('m * 0.93 - 2', 'm * 0.94 - 2')), ['ruling.ts: inkOf differs']);
   assert.deepEqual(with_('raster.ts', (t) => `${t}\nexport const extra = 1;\n`), ['raster.ts: extra is not in the lock']);
   assert.deepEqual(with_('types.ts', (t) => t.replace(/export interface Sticker .*/, '')), ['types.ts: Sticker is missing']);
   assert.deepEqual(with_('types.ts', (t) => `import { readFileSync } from 'fs';\n${t}`), ['types.ts: import from fs', 'types.ts: import of readFileSync from fs']);

@@ -110,25 +110,59 @@ export function mul (a: Mat3, b: Mat3): Mat3 {
 
 /** Interpolated colour at a position, written into `out` from `o`. */
 export function sample (r: Raster, x: number, y: number, out: Uint8Array | number[], o: number): void {
-  const sx = x - 0.5; const sy = y - 0.5; const { width: w, height: h, channels: c, data: d } = r;
+  const sx = x - 0.5; const sy = y - 0.5; const w = r.width; const h = r.height; const c = r.channels; const d = r.data;
   const x0 = Math.floor(sx); const y0 = Math.floor(sy);
   if (x0 < 0 || y0 < 0 || x0 + 1 >= w || y0 + 1 >= h) {
-    const xx = Math.min(w - 1, Math.max(0, Math.round(sx))); const yy = Math.min(h - 1, Math.max(0, Math.round(sy)));
-    const inside = sx > -2 && sy > -2 && sx < w + 1 && sy < h + 1;
-    for (let q = 0; q < 3; q++) out[o + q] = inside ? d[(yy * w + xx) * c + (c === 1 ? 0 : q)] : 255;
+    if (sx > -2 && sy > -2 && sx < w + 1 && sy < h + 1) {
+      const xx = Math.min(w - 1, Math.max(0, Math.round(sx))); const yy = Math.min(h - 1, Math.max(0, Math.round(sy)));
+      const p = (yy * w + xx) * c;
+      if (c === 1) { out[o] = d[p]; out[o + 1] = d[p]; out[o + 2] = d[p]; } else { out[o] = d[p]; out[o + 1] = d[p + 1]; out[o + 2] = d[p + 2]; }
+    } else { out[o] = 255; out[o + 1] = 255; out[o + 2] = 255; }
     return;
   }
-  const fx = sx - x0; const fy = sy - y0; const p = (y0 * w + x0) * c;
-  for (let q = 0; q < 3; q++) {
-    const k = c === 1 ? 0 : q;
-    out[o + q] = (1 - fx) * (1 - fy) * d[p + k] + fx * (1 - fy) * d[p + c + k] + (1 - fx) * fy * d[p + w * c + k] + fx * fy * d[p + w * c + c + k] + 0.5;
+  const fx = sx - x0; const fy = sy - y0; const p = (y0 * w + x0) * c; const s = w * c;
+  const a = (1 - fx) * (1 - fy); const b = fx * (1 - fy); const e = (1 - fx) * fy; const f = fx * fy;
+  if (c === 1) {
+    const v = a * d[p] + b * d[p + 1] + e * d[p + s] + f * d[p + s + 1] + 0.5;
+    out[o] = v; out[o + 1] = v; out[o + 2] = v;
+    return;
   }
+  for (let q = 0; q < 3; q++) out[o + q] = a * d[p + q] + b * d[p + c + q] + e * d[p + s + q] + f * d[p + s + c + q] + 0.5;
 }
 
 /** Cuts a four-sided region into a w by h picture. */
 export function cropQuad (r: Raster, quad: [Pt, Pt, Pt, Pt], w: number, h: number): Raster {
   const H = fitH([[0, 0], [w, 0], [w, h], [0, h]], quad);
   const out = new Uint8Array(w * h * 3);
-  if (H !== null) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [sx, sy] = applyH(H, x + 0.5, y + 0.5); sample(r, sx, sy, out, (y * w + x) * 3); }
+  if (H === null) return { width: w, height: h, channels: 3, data: out };
+  const [h0, h1, h2, h3, h4, h5, h6, h7, h8] = H;
+  const rw = r.width; const rh = r.height; const c = r.channels; const d = r.data; const s = rw * c;
+  for (let y = 0, o = 0; y < h; y++) {
+    const Y = y + 0.5; const h1y = h1 * Y; const h4y = h4 * Y; const h7y = h7 * Y;
+    for (let x = 0; x < w; x++, o += 3) {
+      const X = x + 0.5;
+      const ww = h6 * X + h7y + h8;
+      const sx = (h0 * X + h1y + h2) / ww - 0.5; const sy = (h3 * X + h4y + h5) / ww - 0.5;
+      const x0 = Math.floor(sx); const y0 = Math.floor(sy);
+      if (x0 < 0 || y0 < 0 || x0 + 1 >= rw || y0 + 1 >= rh) {
+        if (sx > -2 && sy > -2 && sx < rw + 1 && sy < rh + 1) {
+          const xx = Math.min(rw - 1, Math.max(0, Math.round(sx))); const yy = Math.min(rh - 1, Math.max(0, Math.round(sy)));
+          const p = (yy * rw + xx) * c;
+          if (c === 1) { out[o] = d[p]; out[o + 1] = d[p]; out[o + 2] = d[p]; } else { out[o] = d[p]; out[o + 1] = d[p + 1]; out[o + 2] = d[p + 2]; }
+        } else { out[o] = 255; out[o + 1] = 255; out[o + 2] = 255; }
+        continue;
+      }
+      const fx = sx - x0; const fy = sy - y0; const p = (y0 * rw + x0) * c;
+      const a = (1 - fx) * (1 - fy); const b = fx * (1 - fy); const e = (1 - fx) * fy; const f = fx * fy;
+      if (c === 1) {
+        const v = a * d[p] + b * d[p + 1] + e * d[p + s] + f * d[p + s + 1] + 0.5;
+        out[o] = v; out[o + 1] = v; out[o + 2] = v;
+      } else {
+        out[o] = a * d[p] + b * d[p + c] + e * d[p + s] + f * d[p + s + c] + 0.5;
+        out[o + 1] = a * d[p + 1] + b * d[p + c + 1] + e * d[p + s + 1] + f * d[p + s + c + 1] + 0.5;
+        out[o + 2] = a * d[p + 2] + b * d[p + c + 2] + e * d[p + s + 2] + f * d[p + s + c + 2] + 0.5;
+      }
+    }
+  }
   return { width: w, height: h, channels: 3, data: out };
 }

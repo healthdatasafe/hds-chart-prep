@@ -2,6 +2,7 @@
 import { gray, shrink } from './core/raster.ts';
 import type { Grid, GridRefusal } from './core/grid.ts';
 import type { Raster } from './core/raster.ts';
+import { triage } from './core/triage.ts';
 import { cellMap } from './cell-map.ts';
 import type { CellMap } from './cell-map.ts';
 import { engineOf } from './engine.ts';
@@ -27,8 +28,11 @@ export interface AssessOptions {
   picture?: MeshPayload['picture'];
   /** A raster longer than this is shrunk first. Default 1700; 0 = never. */
   workSide?: number;
-  /** Already located: the search is not run again. */
-  located?: Grid | GridRefusal;
+  /**
+   * Already located: the search is not run again. A grid or a grid refusal still has its form told first; a `FormRefusal` (from
+   * `locate`) is the answer itself.
+   */
+  located?: Grid | GridRefusal | FormRefusal;
   /** Budget in ms for the whole check; 0 = none. Default 5000. */
   budgetMs?: number;
   thresholds?: Partial<Thresholds>;
@@ -45,13 +49,21 @@ export interface CheckOptions extends AssessOptions {
   decoder?: MeshPayload['work']['decoder'];
 }
 export interface CheckResult { report: QualityReport; mesh?: MeshPayload; cells?: CellMap; preview?: { width: number; height: number; data: Uint8ClampedArray } }
-export type Stage = 'cheap' | 'grid' | 'gates' | 'cells' | 'preview';
+export type Stage = 'cheap' | 'form' | 'grid' | 'gates' | 'cells' | 'preview';
 
 /** Time of a full search over the time of one grey conversion of the same raster. */
 const SEARCH_PER_PROBE = 180;
+/** Time of telling the form over the time of one grey conversion (measured: about 80, the search about 180). */
+const FORM_PER_PROBE = 80;
 
-/** The grid of a raster in one of its four quarter turns, or a refusal. The raster is not shrunk here. */
-export function locate (raster: Raster, options: { template?: Template } = {}): Grid | GridRefusal {
+/** A page whose printed form has no layout here, told before any search: `margin` in column groups. */
+export interface FormRefusal { refused: 'form-not-supported'; form: 'marquette'; margin: number }
+export const isFormRefusal = (x: unknown): x is FormRefusal => typeof x === 'object' && x !== null && (x as { refused?: unknown }).refused === 'form-not-supported';
+
+/** The form of a raster, then the grid of it in one of its four quarter turns, or a refusal. The raster is not shrunk here. */
+export function locate (raster: Raster, options: { template?: Template } = {}): Grid | GridRefusal | FormRefusal {
+  const t = triage(raster);
+  if (t.form === 'marquette') return { refused: 'form-not-supported', form: 'marquette', margin: t.margin };
   return engineOf(options.template ?? FC_35X6).findGrid(raster);
 }
 
@@ -155,17 +167,29 @@ export function runCheck (raster: Raster, options: CheckOptions = {}, onStage: (
   stage('cheap');
   if (result.report.verdict === 'block') return result;
 
-  const predicted = SEARCH_PER_PROBE * probe;
-  if (options.located === undefined && predicted > left()) {
-    known.stopped = { ms: now() - t0 + predicted, budgetMs };
+  const given = options.located;
+  const predicted = SEARCH_PER_PROBE * probe; const formCost = isFormRefusal(given) ? 0 : FORM_PER_PROBE * probe;
+  const search = given === undefined ? predicted : 0;
+  if (search > left()) {
+    known.stopped = { ms: now() - t0 + search, budgetMs };
     stage();
     return result;
   }
+  // the form first: a page of another form gets no search, and no grid is ever proposed on it. When only the search fits the
+  // budget, it runs without the form (the report has no `form`): a slow device gets no new `not-checked`, the server tells the form
   let a = now();
+  if (isFormRefusal(given)) known.form = { id: 'marquette', basis: 'signature', margin: given.margin };
+  else if (formCost + search <= left()) { const t = triage(work); known.form = { id: t.form, basis: t.basis, margin: t.margin }; }
+  if (known.form !== undefined) {
+    known.ms.form = now() - a;
+    if (known.form.id === 'marquette') { stage('form'); return result; }
+    stage('form');
+  }
+  a = now();
   // what a search takes, learnt as they run: the prediction may be short on a busy device
   let cost = predicted;
   const find = (r: Raster): Grid | GridRefusal => { const from = now(); const g = engine.findGrid(r); cost = Math.max(cost, now() - from); return g; };
-  let turned: Turned = { located: options.located ?? find(work) };
+  let turned: Turned = { located: (given as Grid | GridRefusal | undefined) ?? find(work) };
   if (options.located === undefined && cost <= left()) {
     const again = secondLook(raster, turned.located, workSide, find);
     if (again !== null) turned = { located: again };

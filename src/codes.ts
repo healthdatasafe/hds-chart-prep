@@ -12,6 +12,7 @@ const CHECKS: Record<CheckCode, true> = {
   'too-small': true,
   'low-resolution': true,
   'not-a-chart': true,
+  'form-not-supported': true,
   'no-grid': true,
   'chart-cut': true,
   'placement-not-proven': true,

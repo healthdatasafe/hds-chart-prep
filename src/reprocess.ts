@@ -1,6 +1,7 @@
 /** The picture that goes up: turned, straightened, from the full-resolution original, with the lattice it was drawn on. */
-import { mapsOf } from './core/grid.ts';
-import type { Grid, GridRefusal, Maps } from './core/grid.ts';
+import type { Grid, GridRefusal } from './core/grid.ts';
+import { mapsOf } from './core/ruling.ts';
+import type { Maps } from './core/ruling.ts';
 import { shrink } from './core/raster.ts';
 import type { Pt, Raster } from './core/raster.ts';
 import type { Pose, Size } from './geometry.ts';

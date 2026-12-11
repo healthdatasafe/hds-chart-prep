@@ -9,7 +9,7 @@ export type MessageCode = Exclude<CheckCode, 'uneven-light'> | 'ok' | 'chart-cut
 export type Locale = 'en' | 'fr' | 'pt-BR';
 export interface Messages { texts: Record<MessageCode, string>; sides: Record<Side, string> }
 
-/** Plain data: a host may copy a table as it is. `{side}` is the only hole, filled from `sides`. */
+/** Plain data: a host may copy a table as it is. Two holes: `{side}`, filled from `sides`, and `{form}`, a form's own name. */
 export { en, fr, ptBR };
 export const MESSAGES: Record<Locale, Messages> = { en, fr, 'pt-BR': ptBR };
 
