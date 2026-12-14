@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- CI (B-2026-12-11-27, security scan SS-2026-12-11-4): the actions are pinned to their commit SHA (`actions/checkout`
+- CI (security scan): the actions are pinned to their commit SHA (`actions/checkout`
   v7.0.1, `actions/setup-node` v7.2.0), the workflow's token is read-only (`contents: read`), the checkout keeps no
   credentials.
 
