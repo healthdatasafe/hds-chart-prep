@@ -132,7 +132,21 @@ async function builtIn () {
   console.log(line);
   log(line.slice(0, 80));
   document.title = bad.length === 0 ? 'SMOKE_OK' : 'SMOKE_FAIL';
-  if ($('send').checked || new URLSearchParams(location.search).has('send')) await fetch('../report', { method: 'POST', body: line });
+  if ($('send').checked) await send(line);
+}
+
+/** Posts a line to the server's report, and says on the page what came of it. */
+async function send (body) {
+  try {
+    const r = await fetch(new URL('../report', location.href), { method: 'POST', body });
+    log(`report sent (${r.status}${r.ok ? '' : ` ${await r.text()}`}), ${body.length} characters`);
+  } catch (e) { log(`report not sent: ${e?.message ?? e}`); }
+}
+
+/** A run that throws still reports, with what it logged so far. */
+async function failed (e) {
+  document.title = 'SMOKE_FAIL'; log(String(e?.stack ?? e)); console.error(e);
+  if ($('send').checked) await send(`SMOKE_ERROR ${JSON.stringify({ agent: navigator.userAgent, error: String(e?.stack ?? e), log: $('log').textContent.slice(-4000) })}`);
 }
 
 async function folder (files) {
@@ -147,13 +161,9 @@ async function folder (files) {
 
 $('file').addEventListener('change', async () => { const [f] = $('file').files; if (f === undefined) return; $('log').textContent = ''; log(JSON.stringify(await run(f), null, 1)); });
 $('folder').addEventListener('change', () => folder($('folder').files));
-$('self').addEventListener('click', builtIn);
-if (new URLSearchParams(location.search).has('auto')) {
-  builtIn().catch(async (e) => {
-    document.title = 'SMOKE_FAIL'; log(String(e.stack)); console.error(e);
-    // a run that throws still reports, with what it logged so far
-    if ($('send').checked || new URLSearchParams(location.search).has('send')) {
-      await fetch('../report', { method: 'POST', body: `SMOKE_ERROR ${JSON.stringify({ agent: navigator.userAgent, error: String(e?.stack ?? e), log: $('log').textContent.slice(-4000) })}` }).catch(() => {});
-    }
-  });
-} else $('log').textContent = 'ready\n';
+$('self').addEventListener('click', () => builtIn().catch(failed));
+const query = new URLSearchParams(location.search);
+// ?send ticks the box, so the page shows it will send
+if (query.has('send')) $('send').checked = true;
+if (query.has('auto')) builtIn().catch(failed);
+else $('log').textContent = 'ready\n';
