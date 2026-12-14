@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Smoke page and server only (nothing published changes). The server's redirect from `/<token>/`, `/smoke` and `/smoke/` keeps
+  the query string, so `?auto&send` is no longer dropped on the way to the page; it prints a ready `?auto&send` link, every
+  request it does not serve (`unrouted <method> <path>`, never a body), and a report over its size limit (now 2 million
+  characters). The page ticks its "send" box for `?send` and says "report sent (<status>)" or why not; a run started by its
+  button reports its error too.
+
 ## 0.4.0 (2026-12-11)
 
 - **QualityReport v2 (breaking for a consumer that checks `v`).** `v` is now 2. New field `form` (`{ id, basis, margin }`): the
