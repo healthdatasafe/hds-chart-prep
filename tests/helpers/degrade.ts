@@ -43,18 +43,23 @@ function homography (from: Pt[], to: Pt[]): (p: Pt) => Pt {
 }
 
 /** Where `inPerspective` puts the image's corners (TL, TR, BR, BL), in the picture's pixels. */
-function perspectiveCorners (w: number, h: number, far: number): Pt[] {
-  const W = Math.round(w * 1.05); const H = Math.round(h * 1.1); const top = h * (1 - far) / 2;
-  return [[0.03 * W, 0.04 * H], [0.03 * W + 0.85 * w, 0.04 * H + top], [0.03 * W + 0.85 * w, 0.04 * H + h - top], [0.03 * W, 0.04 * H + h]];
+function perspectiveCorners (w: number, h: number, far: number, side: 'right' | 'top'): Pt[] {
+  const W = Math.round(w * 1.05); const H = Math.round(h * 1.1); const x0 = 0.03 * W; const y0 = 0.04 * H;
+  if (side === 'top') { const inset = w * (1 - far) / 2; return [[x0 + inset, y0], [x0 + w - inset, y0], [x0 + w, y0 + 0.85 * h], [x0, y0 + 0.85 * h]]; }
+  const top = h * (1 - far) / 2;
+  return [[x0, y0], [x0 + 0.85 * w, y0 + top], [x0 + 0.85 * w, y0 + h - top], [x0, y0 + h]];
 }
 
 /** `inPerspective`'s map: the image's pixels to the picture's. */
-export const perspectiveMap = (image: Raster, far: number): ((p: Pt) => Pt) => homography([[0, 0], [image.width, 0], [image.width, image.height], [0, image.height]], perspectiveCorners(image.width, image.height, far));
+export const perspectiveMap = (image: Raster, far: number, side: 'right' | 'top' = 'right'): ((p: Pt) => Pt) => homography([[0, 0], [image.width, 0], [image.width, image.height], [0, image.height]], perspectiveCorners(image.width, image.height, far, side));
 
-/** The picture seen in perspective, white around: its left side nearer the camera, its right side shrunk to `far` of its height. */
-export function inPerspective (image: Raster, far: number): Raster {
+/**
+ * The picture seen in perspective, white around: its left side nearer the camera, its right side shrunk to `far` of its height; or
+ * (`top`) its bottom side nearer, its top side shrunk to `far` of its width.
+ */
+export function inPerspective (image: Raster, far: number, side: 'right' | 'top' = 'right'): Raster {
   const { width: w, height: h, channels: ch } = image; const W = Math.round(w * 1.05); const H = Math.round(h * 1.1);
-  const corners = perspectiveCorners(w, h, far);
+  const corners = perspectiveCorners(w, h, far, side);
   const back = homography(corners, [[0, 0], [w, 0], [w, h], [0, h]]);
   const data = new Uint8Array(W * H * 4).fill(255);
   for (let y = 0; y < H; y++) {

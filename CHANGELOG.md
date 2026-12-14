@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Never a chart seen from the top or the bottom with its lower rows off.** Core copy updated (was `bed779c`, now `d18ca2f`). At a slant
+  seen from the top or the bottom (far side 0.85 to 0.65 of the near side), the finder placed a drawn chart with its lower rows up to
+  5 columns off, or counted a row past the picture's bottom edge. A placed mesh must now lie on the page's horizontal lines, each of
+  its lines inside the picture 0.15 or more; else the placement is not proven and the face-on search runs. Drawn charts from the top
+  and the bottom, 0.95 to 0.6, whole or cut at the bottom: now placed within 0.14 column, or blocked.
 - CI (security scan): the actions are pinned to their commit SHA (`actions/checkout`
   v7.0.1, `actions/setup-node` v7.2.0), the workflow's token is read-only (`contents: read`), the checkout keeps no
   credentials.

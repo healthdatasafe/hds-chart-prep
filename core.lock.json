@@ -1,6 +1,6 @@
 {
   "source": "the engine it was extracted from",
-  "commit": "bed779c776f081a79322dc4b776c7fdce3d2ae0e",
+  "commit": "d18ca2f8a39522480bb1011bf64f1b711a4a9631",
   "files": {
     "cells.ts": {
       "lerp": "d028c371669f13c88ae54a799690dd5c002a39d68933125f8819dbea3ab8fd76",
@@ -45,8 +45,9 @@
       "fitRows": "f465b789fe2279c7d4a4ce167521f63e2a4e9468a38a4963ed9bebd4ad7a4255",
       "stampContrast": "a08e038bd3fd592270fecc81098e945ed82dd393720621a0a87edc0d50a540ad",
       "meshQuality": "2873da367749ab8aa25adddd08c7836a6431f60952c435b7da48a7a67792a64e",
-      "Candidate": "d07bc8b47da865daa50f61b078ccc18f74a2cadf142ec35e38cce60b4ab173b0",
-      "tryOrientation": "d5ff047ac9db9af1a58ce1db9452187cbc55523e132b592d6f1f81323da951f0",
+      "rowLines": "5c681f1663f4673727b7a81f7b1e1d06b826d0bde474df07ea6fba688d915e54",
+      "Candidate": "c7b5f91850c42833495c8e922332d30668821ae91d49b5a675ed9667145a3c84",
+      "tryOrientation": "664219cfc42b0f8be378bd97eac166f53427fa285186194a5c447a0f8355b18b",
       "HEADER_NUMBERS_MIN": "873034088f3454651084bd948b30eed380f3b75ba73e7c006ef18b22566d8130",
       "STAMP_CONTRAST_MIN": "87a6ed9d38631f7520a24782433e8815ecfcb6307fc69bb3c91d7674ea7ef3b0",
       "OVER_TOP_MAX": "f8f205c6a1b1e252c33902abf56516e230d12e62420013356bfd5e0f58dd7426",
@@ -72,11 +73,12 @@
       "FindGridOptions": "3f42a4b00761d274c7ad9b32eea753a966c27f2c623eaecdd434c92ef289bdbc",
       "findGrid": "ddb095b67cd5bb7307d0866d00dc3ba5d5aaffc6cca22ee8f080a8820c7bd653",
       "QUALITY_MIN": "c8a54a839722049e520dde22f45840eb1ad9218fd8dd8c631a3b2a490b9a95e5",
+      "ROW_LINE_MIN": "764c283747a8085ce52e47162f316f652625e7d206cb308ebd8adc10b5a21c63",
       "NOT_PROVEN": "a318064e518939d4c674034f34946670698528b78103a8161f69f65af3fb821e",
       "runsOn": "8409ff672a79789e52a4f228f4a89bacaf94f9bdb4700e3e783a5e9ffdad33ba",
       "turnPt": "11da23e6e7bd5443322cc7a22d2d05eabe1ccc1fc556e4c44045252b448483c3",
       "slanted": "1fe196483b765285b54ca6efd54029623b3fcee24f7dc1c15801d94f1e62a26a",
-      "searchGrid": "d0a69d2b2de5bae9af80b4221e1aaac117d379bfa0e1ab40748badc75640839d",
+      "searchGrid": "68115b42f66196c41b6e91af5687382b07685a660e67d0c94f83a1f64937c4af",
       "cellQuad": "f5d3fa33b5e771c217566be6bc3a53ee99e783596375c05da48ff89f6a3b95b3"
     },
     "raster.ts": {
