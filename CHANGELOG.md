@@ -10,6 +10,14 @@
   request it does not serve (`unrouted <method> <path>`, never a body), and a report over its size limit (now 2 million
   characters). The page ticks its "send" box for `?send` and says "report sent (<status>)" or why not; a run started by its
   button reports its error too.
+- **A chart shot at a strong slant is located.** Core copy updated (was `1a9f89b`, now `bed779c`: `LIB` says it) to the core's
+  perspective fallback: after a `no-grid` or a placement not proven (never after a placement or a cut), `findGrid` warps the picture to a face-on guess and runs
+  the same search, with every check, on it (new `src/core/perspective.ts`). The grid is kept only with all 35 columns, the header's
+  numbers showing day 1 first, every node of its rows inside the picture, the picture's own lines under it, its stamps over its
+  descriptions and its frame closed on both sides; its mesh is in the picture's pixels, so the payload, the cell
+  map and the reprocessing are unchanged. A drawn chart whose far side is 0.8, 0.75 or 0.7 of its near side was blocked; it now
+  passes, every node within 0.1 column. A picture located before is located the same; one refused costs about one more search.
+- The worker's size budget goes from 26 to 27 kB gzip: it now carries the perspective fallback (about 26.1 kB).
 
 ## 0.4.0 (2026-12-11)
 

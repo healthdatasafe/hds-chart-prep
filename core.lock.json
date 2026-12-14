@@ -1,6 +1,6 @@
 {
   "source": "the engine it was extracted from",
-  "commit": "1a9f89b6ab3bcccba2b9c5426809070c94f9b069",
+  "commit": "bed779c776f081a79322dc4b776c7fdce3d2ae0e",
   "files": {
     "cells.ts": {
       "lerp": "d028c371669f13c88ae54a799690dd5c002a39d68933125f8819dbea3ab8fd76",
@@ -44,8 +44,9 @@
       "rowY": "a2e638ca67c0e82dc7ea5d39c589f71682009f8527b4f79fb53a952f276c09c0",
       "fitRows": "f465b789fe2279c7d4a4ce167521f63e2a4e9468a38a4963ed9bebd4ad7a4255",
       "stampContrast": "a08e038bd3fd592270fecc81098e945ed82dd393720621a0a87edc0d50a540ad",
+      "meshQuality": "2873da367749ab8aa25adddd08c7836a6431f60952c435b7da48a7a67792a64e",
       "Candidate": "d07bc8b47da865daa50f61b078ccc18f74a2cadf142ec35e38cce60b4ab173b0",
-      "tryOrientation": "8d8797ebbcaf02a7b49a55c47fb2c3b7a9663f7778213b4e4d2f44156da23e56",
+      "tryOrientation": "d5ff047ac9db9af1a58ce1db9452187cbc55523e132b592d6f1f81323da951f0",
       "HEADER_NUMBERS_MIN": "873034088f3454651084bd948b30eed380f3b75ba73e7c006ef18b22566d8130",
       "STAMP_CONTRAST_MIN": "87a6ed9d38631f7520a24782433e8815ecfcb6307fc69bb3c91d7674ea7ef3b0",
       "OVER_TOP_MAX": "f8f205c6a1b1e252c33902abf56516e230d12e62420013356bfd5e0f58dd7426",
@@ -69,7 +70,13 @@
       "PICTURE_SIDE": "16be1eb5afcf9dd4cbb9909250c1f6fb58247f02725c8c976587f09b670808aa",
       "placed": "f1f1b341e56a5a14ef8b496ff7cbff30caa014112315385efd6307edb3df663d",
       "FindGridOptions": "3f42a4b00761d274c7ad9b32eea753a966c27f2c623eaecdd434c92ef289bdbc",
-      "findGrid": "892095e825e6d39ff5a800b85a54bad030adbe8c24a8285c7a4cd5e171fb199e",
+      "findGrid": "ddb095b67cd5bb7307d0866d00dc3ba5d5aaffc6cca22ee8f080a8820c7bd653",
+      "QUALITY_MIN": "c8a54a839722049e520dde22f45840eb1ad9218fd8dd8c631a3b2a490b9a95e5",
+      "NOT_PROVEN": "a318064e518939d4c674034f34946670698528b78103a8161f69f65af3fb821e",
+      "runsOn": "8409ff672a79789e52a4f228f4a89bacaf94f9bdb4700e3e783a5e9ffdad33ba",
+      "turnPt": "11da23e6e7bd5443322cc7a22d2d05eabe1ccc1fc556e4c44045252b448483c3",
+      "slanted": "1fe196483b765285b54ca6efd54029623b3fcee24f7dc1c15801d94f1e62a26a",
+      "searchGrid": "d0a69d2b2de5bae9af80b4221e1aaac117d379bfa0e1ab40748badc75640839d",
       "cellQuad": "f5d3fa33b5e771c217566be6bc3a53ee99e783596375c05da48ff89f6a3b95b3"
     },
     "raster.ts": {
@@ -158,6 +165,20 @@
       "PALE_LIGHT": "78b045c186406aa1f7e07c2fb2be4de93a2ec92b459d2f08aaf1066d829bcc30",
       "paleGreen": "cfd432a0194372f28a4f1a329d42e4eff2459a6876682ac27efd18a1c3985341",
       "columnPx": "e20e33b0fd4a315295ec8298a9ed8877e6780097b61b475641c1627a3c332616"
+    },
+    "perspective.ts": {
+      "PENCIL_MIN": "e8f557c1721d41ad1acb0e6f20898bfd4b600399a2437da21ed858a0b20d71c6",
+      "PENCIL_OFF": "df0e9c8a87601d45fe80635f0b42f20b396dfce6e54343b26c25b54324109e73",
+      "SLANT_MIN": "c09b2d92dc6b6e7f4d26f8fed21a478ac1115301a4f138c587c7f7b294a70e53",
+      "SLANT_MAX": "478d8a6f422a174154b061e0858ba7ee9f5d79164abd877e1b31b58ad1ee4df3",
+      "CROSS_MIN": "d870c5d8f763a5a0c08a8d5ba075a5e8a9b690f861bf739c1129daae1a03da52",
+      "WARP_SIDE": "cbe2c1f1e0a835a98160598a124b4b2d7828dfef28b8e0b0fefa2c136435fcb6",
+      "V3": "03e0f5628b57c3b50d866daacaf3cf315ecf46b88fa424c29c758da263afd23c",
+      "cross": "ecbaba581731c01837de79ca96e31f5cff1a2bdcb6de8cfb1c8b68f3315c0570",
+      "pencil": "efd07e4686a052c41b3a0497be5b8b5f26901e6f1ff862bd38e6d77199bf6177",
+      "Rectifier": "0e52c2f29cb728375f660a4015cf94bfd4674f3d940b973a90077cf20c27fb88",
+      "rectifier": "fae861b8ab098c8135f10815606c562a0ec18dc3e71401f739d487dce7410074",
+      "warp": "365d7f57bd518e1e03560763d7e5736bb549e068a7f452f3f64f170c85333413"
     }
   },
   "imports": {
@@ -206,12 +227,19 @@
         "rowProfile",
         "support",
         "verticalLines",
-        "xAt"
+        "xAt",
+        "Maps"
+      ],
+      "./perspective.ts": [
+        "rectifier",
+        "warp"
       ],
       "./span.ts": [
         "latticeOf"
       ],
       "./raster.ts": [
+        "applyH",
+        "invert3",
         "rotate",
         "shrink",
         "Pt",
@@ -271,6 +299,22 @@
       ],
       "./types.ts": [
         "StickerColour"
+      ]
+    },
+    "perspective.ts": {
+      "./raster.ts": [
+        "applyH",
+        "invert3",
+        "mul",
+        "sample",
+        "Mat3",
+        "Raster"
+      ],
+      "./ruling.ts": [
+        "transpose",
+        "verticalLines",
+        "Maps",
+        "VLine"
       ]
     }
   }

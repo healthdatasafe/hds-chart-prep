@@ -1,7 +1,9 @@
 /** Finds the printed lattice of a page: a header line of boxes, then rows of two boxes, whichever way the page is turned by 90 degrees. */
 import { chain, mapsOf, peaks, rowProfile, support, verticalLines, xAt } from './ruling.ts';
+import type { Maps } from './ruling.ts';
+import { rectifier, warp } from './perspective.ts';
 import { latticeOf } from './span.ts';
-import { rotate, shrink } from './raster.ts';
+import { applyH, invert3, rotate, shrink } from './raster.ts';
 import type { Pt, Raster } from './raster.ts';
 
 /** Id of the only layout this finder knows. */
@@ -85,6 +87,20 @@ function stampContrast (im: Raster, mesh: Pt[][], rows: number, cols: number): n
 }
 
 /** One quarter turn with a lattice, and the cues used to judge it. */
+/** A mesh's `quality` and `lineSupport` on the line masks of its work raster. */
+function meshQuality (m: Maps, mesh: Pt[][], cols: number, rows: number): { quality: number; lineSupport: number[] } {
+  const { w, h } = m;
+  const lineSupport: number[] = [];
+  let hit = 0; let n = 0;
+  for (let c = 0; c <= cols; c++) {
+    let s = 0; let k = 0;
+    for (let r = 0; r < 1 + rows * 2; r++) { const v = support(m.v, w, h, mesh[r][c], mesh[r + 1][c], true, 2); s += v > 0.45 ? 1 : 0; k++; hit += v > 0.45 ? 1 : 0; n++; }
+    lineSupport.push(k === 0 ? 0 : s / k);
+  }
+  for (let r = 0; r < 2 + rows * 2; r++) for (let c = 0; c + 7 <= cols; c += 7) { const v = support(m.hz, w, h, mesh[r][c], mesh[r][c + 7], false, 3); hit += (v > 0.45 ? 1 : 0) * 3; n += 3; }
+  return { quality: hit / n, lineSupport };
+}
+
 interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; leftCut: string | null; label?: true; rightCut?: number; seen: number }
 
 /** Builds the lattice of the input turned by `turns`, or says why it cannot. */
@@ -237,15 +253,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): C
     if (n2 >= 4 && s2 / n2 >= 0.5) leftCut = 'left columns missing (the horizontal lines run on left of the first column)';
   }
   const rightCut = label !== undefined && cols < COLS;
-  const lineSupport: number[] = [];
-  let hit = 0; let n = 0;
-  for (let c = 0; c <= cols; c++) {
-    let s = 0; let k = 0;
-    for (let r = 0; r < 1 + rows * 2; r++) { const v = support(m.v, w, h, mesh[r][c], mesh[r + 1][c], true, 2); s += v > 0.45 ? 1 : 0; k++; hit += v > 0.45 ? 1 : 0; n++; }
-    lineSupport.push(k === 0 ? 0 : s / k);
-  }
-  for (let r = 0; r < 2 + rows * 2; r++) for (let c = 0; c + 7 <= cols; c += 7) { const v = support(m.hz, w, h, mesh[r][c], mesh[r][c + 7], false, 3); hit += (v > 0.45 ? 1 : 0) * 3; n += 3; }
-  const quality = hit / n;
+  const { quality, lineSupport } = meshQuality(m, mesh, cols, rows);
   const contrast = stampContrast(im, mesh, rows, cols);
   const beyond = (r: number, dir: -1 | 1): number => {
     let n2 = 0; let s2 = 0;
@@ -432,8 +440,70 @@ const placed = (g: Candidate): boolean => g.numbered >= HEADER_NUMBERS_MIN && g.
 export interface FindGridOptions {
   pastLine?: boolean;
 }
-/** Tries the four quarter turns and returns the best lattice when every check passes, else a refusal. */
+/** The search, then after a refusal with no cut seen, the search again on a face-on guess of a picture shot at a slant. */
 export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRefusal {
+  const plain = searchGrid(image, o);
+  if (!('refused' in plain) || !(plain.refused === 'no-grid' || plain.detail.startsWith(NOT_PROVEN))) return plain;
+  return slanted(image, o) ?? plain;
+}
+
+/** The least share of a mesh's segments on a line. */
+const QUALITY_MIN = 0.72;
+/** How a refusal's detail starts when a mesh is found and its placement is not proven. */
+const NOT_PROVEN = 'grid placement not proven';
+
+/** Whether the horizontal lines go on past column line `c` (away from `toward`), half of them or more, from 0.15 to 0.5 of a column out. */
+function runsOn (m: Maps, mesh: Pt[][], rows: number, c: number, toward: number): boolean {
+  let n = 0; let on = 0;
+  for (let r = 0; r < 2 + rows * 2; r++) {
+    const p = mesh[r][c]; const q = mesh[r][toward]; const len = Math.hypot(p[0] - q[0], p[1] - q[1]); if (len < 2) continue;
+    const ux = (p[0] - q[0]) / len; const uy = (p[1] - q[1]) / len;
+    const a: Pt = [p[0] + ux * len * 0.15, p[1] + uy * len * 0.15]; const b: Pt = [p[0] + ux * len * 0.5, p[1] + uy * len * 0.5];
+    if (b[0] < 0 || b[1] < 0 || b[0] >= m.w || b[1] >= m.h) continue;
+    n++; if (support(m.hz, m.w, m.h, a, b, false, 2) > 0.5) on++;
+  }
+  return n >= 4 && on / n >= 0.5;
+}
+
+/** A point of a `w` by `h` picture in the picture turned by `turns` quarter turns clockwise. */
+function turnPt ([x, y]: Pt, turns: number, w: number, h: number): Pt {
+  return turns === 0 ? [x, y] : turns === 1 ? [h - y, x] : turns === 2 ? [w - x, h - y] : [y, w - x];
+}
+
+/**
+ * The picture warped to a face-on guess (`perspective.ts`) and searched again with every check; the grid found taken back to the
+ * picture only with all 35 columns, the header's numbers showing day 1 first, every node of its rows in the picture, the picture's own
+ * lines under it, its stamps over its descriptions and its frame closed on both sides. Else null.
+ */
+function slanted (image: Raster, o: FindGridOptions): Grid | null {
+  const { image: im, scale } = shrink(image, 1700);
+  const r = rectifier(mapsOf(im));
+  if (r === null) return null;
+  const canvas = warp(im, r.H, r.width, r.height);
+  const g = searchGrid(canvas, o);
+  if ('refused' in g || g.cols < COLS || g.rows === 0) return null;
+  if (!numbersStart(numberWidths(g)).shown) return null;
+  const back = invert3(r.H);
+  const page = rotate(image, g.turns);
+  const mesh = g.mesh.map((row) => row.map((p) => {
+    const [x, y] = turnPt(p, (4 - g.turns) % 4, g.page.width, g.page.height);
+    const [u, v] = applyH(back, x, y);
+    return turnPt([u / scale, v / scale], g.turns, image.width, image.height);
+  }));
+  const colW = mesh[1].slice(1).map((p, c) => Math.hypot(p[0] - mesh[1][c][0], p[1] - mesh[1][c][1])).sort((a, b) => a - b)[COLS >> 1];
+  const out = colW * 0.3;
+  for (let k = 0; k < 2 + g.rows * 2; k++) if (mesh[k].some(([x, y]) => !(x >= -out && y >= -out && x <= page.width + out && y <= page.height + out))) return null;
+  const { image: pim, scale: ps } = shrink(page, 1700);
+  const work = mesh.map((row) => row.map(([x, y]): Pt => [x * ps, y * ps]));
+  const pm = mapsOf(pim);
+  const { quality, lineSupport } = meshQuality(pm, work, g.cols, g.rows);
+  if (quality < QUALITY_MIN || stampContrast(pim, work, g.rows, g.cols) < STAMP_CONTRAST_MIN) return null;
+  if (runsOn(pm, work, g.rows, 0, 1) || runsOn(pm, work, g.rows, COLS, COLS - 1)) return null;
+  return { template: TEMPLATE, turns: g.turns, page, mesh, cols: g.cols, rows: g.rows, quality, lineSupport };
+}
+
+/** Tries the four quarter turns and returns the best lattice when every check passes, else a refusal. */
+function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
   let best: Candidate | null = null; let none: GridRefusal | null = null;
   interface Cut { detail: string; seen: number; turns: 0 | 1 | 2 | 3 }
   const cuts: Cut[] = [];
@@ -444,7 +514,7 @@ export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRe
       if (g.refused === 'no-grid') none = g; else seeCut(g.detail, g.seen ?? 0, turns);
       continue;
     }
-    if (g.leftCut !== null && g.grid.quality >= 0.72) seeCut(g.leftCut, g.seen, turns);
+    if (g.leftCut !== null && g.grid.quality >= QUALITY_MIN) seeCut(g.leftCut, g.seen, turns);
     if (best === null || g.value > best.value) best = g;
   }
   const most = (cs: Cut[]): Cut | null => cs.reduce<Cut | null>((a, c) => (a === null || c.seen > a.seen ? c : a), null);
@@ -459,7 +529,7 @@ export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRe
     const c = most(cuts.filter((x) => x.seen >= 14 && x.turns !== b.grid.turns && (x.turns - b.grid.turns) % 2 === 0));
     return c === null ? null : said(c);
   };
-  if (best.grid.quality < 0.72) return { refused: 'no-grid', detail: 'mesh not supported by lines', quality: best.grid.quality };
+  if (best.grid.quality < QUALITY_MIN) return { refused: 'no-grid', detail: 'mesh not supported by lines', quality: best.grid.quality };
   if (best.rightCut !== undefined) {
     const detail = `right columns missing (${COLS - best.rightCut}; the printed label column on the left)`;
     if (best.contrast < STAMP_CONTRAST_MIN || best.overTop >= OVER_TOP_MAX) return { refused: 'partial-grid', detail };

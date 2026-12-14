@@ -42,11 +42,19 @@ function homography (from: Pt[], to: Pt[]): (p: Pt) => Pt {
   return ([x, y]) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
 }
 
+/** Where `inPerspective` puts the image's corners (TL, TR, BR, BL), in the picture's pixels. */
+function perspectiveCorners (w: number, h: number, far: number): Pt[] {
+  const W = Math.round(w * 1.05); const H = Math.round(h * 1.1); const top = h * (1 - far) / 2;
+  return [[0.03 * W, 0.04 * H], [0.03 * W + 0.85 * w, 0.04 * H + top], [0.03 * W + 0.85 * w, 0.04 * H + h - top], [0.03 * W, 0.04 * H + h]];
+}
+
+/** `inPerspective`'s map: the image's pixels to the picture's. */
+export const perspectiveMap = (image: Raster, far: number): ((p: Pt) => Pt) => homography([[0, 0], [image.width, 0], [image.width, image.height], [0, image.height]], perspectiveCorners(image.width, image.height, far));
+
 /** The picture seen in perspective, white around: its left side nearer the camera, its right side shrunk to `far` of its height. */
 export function inPerspective (image: Raster, far: number): Raster {
   const { width: w, height: h, channels: ch } = image; const W = Math.round(w * 1.05); const H = Math.round(h * 1.1);
-  const top = h * (1 - far) / 2;
-  const corners: Pt[] = [[0.03 * W, 0.04 * H], [0.03 * W + 0.85 * w, 0.04 * H + top], [0.03 * W + 0.85 * w, 0.04 * H + h - top], [0.03 * W, 0.04 * H + h]];
+  const corners = perspectiveCorners(w, h, far);
   const back = homography(corners, [[0, 0], [w, 0], [w, h], [0, h]]);
   const data = new Uint8Array(W * H * 4).fill(255);
   for (let y = 0; y < H; y++) {
