@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- CI (security scan): the actions are pinned to their commit SHA (`actions/checkout`
+  v7.0.1, `actions/setup-node` v7.2.0), the workflow's token is read-only (`contents: read`), the checkout keeps no
+  credentials.
 - Smoke page and server only (nothing published changes). The server's redirect from `/<token>/`, `/smoke` and `/smoke/` keeps
   the query string, so `?auto&send` is no longer dropped on the way to the page; it prints a ready `?auto&send` link, every
   request it does not serve (`unrouted <method> <path>`, never a body), and a report over its size limit (now 2 million
