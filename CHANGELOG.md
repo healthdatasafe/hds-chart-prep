@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- CI (B-2026-12-11-27, security scan SS-2026-12-11-4): the actions are pinned to their commit SHA (`actions/checkout`
+  v7.0.1, `actions/setup-node` v7.2.0), the workflow's token is read-only (`contents: read`), the checkout keeps no
+  credentials.
+
 ## 0.4.0 (2026-12-11)
 
 - **QualityReport v2 (breaking for a consumer that checks `v`).** `v` is now 2. New field `form` (`{ id, basis, margin }`): the
