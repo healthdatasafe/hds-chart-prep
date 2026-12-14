@@ -86,7 +86,6 @@ function stampContrast (im: Raster, mesh: Pt[][], rows: number, cols: number): n
   return n === 0 ? 0 : d / n;
 }
 
-/** One quarter turn with a lattice, and the cues used to judge it. */
 /** A mesh's `quality` and `lineSupport` on the line masks of its work raster. */
 function meshQuality (m: Maps, mesh: Pt[][], cols: number, rows: number): { quality: number; lineSupport: number[] } {
   const { w, h } = m;
@@ -101,7 +100,21 @@ function meshQuality (m: Maps, mesh: Pt[][], cols: number, rows: number): { qual
   return { quality: hit / n, lineSupport };
 }
 
-interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; leftCut: string | null; label?: true; rightCut?: number; seen: number }
+/** The least share of one horizontal line of a mesh on the horizontal mask, over its segments inside the picture (lines half out skipped). */
+function rowLines (m: Maps, mesh: Pt[][], cols: number, rows: number): number {
+  const { w, h } = m;
+  const inside = ([x, y]: Pt): boolean => x >= 0 && y >= 0 && x < w && y < h;
+  let least = 1;
+  for (let r = 0; r < 2 + rows * 2; r++) {
+    let s = 0; let k = 0;
+    for (let c = 0; c < cols; c++) if (inside(mesh[r][c]) && inside(mesh[r][c + 1])) { s += support(m.hz, w, h, mesh[r][c], mesh[r][c + 1], false, 3); k++; }
+    if (k * 2 >= cols) least = Math.min(least, s / k);
+  }
+  return least;
+}
+
+/** One quarter turn with a lattice, and the cues used to judge it. */
+interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; rowLines: number; leftCut: string | null; label?: true; rightCut?: number; seen: number }
 
 /** Builds the lattice of the input turned by `turns`, or says why it cannot. */
 function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): Candidate | GridRefusal {
@@ -294,7 +307,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): C
   for (let c = 0; c < 5; c++) leftRight += boxInk(c) - boxInk(cols - 1 - c);
   const overTop = beyond(0, -1); const over = overTop + beyond(1 + rows * 2, 1);
   const inPage = mesh.map((row) => row.map(([x, y]) => [x / scale, y / scale] as Pt));
-  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found };
+  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, rowLines: rowLines(m, mesh, cols, rows), leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found };
 }
 
 /** Share, 0 to 1, of header boxes that must show print. */
@@ -449,6 +462,8 @@ export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRe
 
 /** The least share of a mesh's segments on a line. */
 const QUALITY_MIN = 0.72;
+/** Every line of a placed mesh lies on the page's horizontal lines this much at least (`rowLines`): a line put between them gives 0. */
+const ROW_LINE_MIN = 0.15;
 /** How a refusal's detail starts when a mesh is found and its placement is not proven. */
 const NOT_PROVEN = 'grid placement not proven';
 
@@ -542,6 +557,8 @@ function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
     const why = [`header numbers seen in ${Math.round(best.numbered * best.grid.cols)} of ${best.grid.cols} columns`, ...(best.overTop >= OVER_TOP_MAX ? ['column lines run on above the header'] : []), ...(best.contrast < STAMP_CONTRAST_MIN ? ['the stamps are not over the descriptions'] : [])];
     return { refused: 'partial-grid', detail: `grid placement not proven: ${why.join(', ')}`, quality: best.grid.quality };
   }
+  // rows that do not follow the page (seen from the top or the bottom at a slant): not proven, so the face-on search runs
+  if (best.rowLines < ROW_LINE_MIN) return { refused: 'partial-grid', detail: `grid placement not proven: a horizontal line of the mesh is off the page's lines (${best.rowLines.toFixed(2)})`, quality: best.grid.quality };
   if (best.grid.rows === 0) return { refused: 'partial-grid', detail: 'no complete row', quality: best.grid.quality };
   const widths = numberWidths(best.grid); const days = numbersStart(widths);
   if (best.grid.cols < COLS) {

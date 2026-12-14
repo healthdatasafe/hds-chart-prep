@@ -26,6 +26,16 @@ test('a strong slant: not blocked, every node where it was drawn, reprocessed up
   }
 });
 
+test('seen from the bottom at a slant: the lower rows where they were drawn (they were put up to 2 columns off), or blocked', () => {
+  for (const far of [0.85, 0.8, 0.75]) {
+    const picture = inPerspective(drawn.image, far, 'top'); const map = perspectiveMap(drawn.image, far, 'top');
+    const { mesh } = runCheck(picture, { budgetMs: 0, cells: 'none' });
+    if (mesh === undefined) continue;
+    const off = offsets(pixels(mesh), drawn.nodes.map((row) => row.map(map)));
+    assert.ok(Math.max(...off) < 0.25, `${far}: ${Math.max(...off)}`);
+  }
+});
+
 test('a strong slant on a chart nobody can place: still blocked, no mesh', () => {
   const { mesh, report } = runCheck(inPerspective(withoutHeader(drawn), 0.75), { budgetMs: 0, cells: 'none' });
   assert.equal(mesh, undefined);
