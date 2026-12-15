@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 (2026-12-15)
 
 - **A grid found on a turned copy keeps the picture taken.** Core copy updated (was `017e73e`, now `2151541`):
   `Grid.picture` is the footprint the search was given (`geometry.ts` `footprintOf`), so that the core's `cutBox` says a box partly
