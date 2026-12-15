@@ -4,6 +4,11 @@ import { test } from 'node:test';
 import { rotate, shrink } from '../src/core/raster.ts';
 import type { Raster } from '../src/core/raster.ts';
 import { gridFromLattice, locate, meshJson, reprocess, runCheck } from '../src/index.ts';
+import { searchRotated } from '../src/check.ts';
+import { findGrid } from '../src/core/grid.ts';
+import type { Grid } from '../src/core/grid.ts';
+import { footprintOf } from '../src/geometry.ts';
+import { thresholdsWith } from '../src/thresholds.ts';
 import { preRotate } from '../src/orient.ts';
 import type { QualityReport } from '../src/index.ts';
 import { latticeSays, offsets, p95, pixels, rotated } from './helpers/compare.ts';
@@ -104,6 +109,19 @@ function cutTilted (picture: Raster, nodes: Array<Array<[number, number]>>, deg:
   if (side === 'right') return crop(pic, 0, 0, at[at.length >> 1][35 - n][0] + 0.25 * pitch, pic.height);
   return crop(pic, at[at.length >> 1][n][0] - 0.25 * pitch, 0, pic.width, pic.height);
 }
+
+test('tilted and cut on the right, found on a rotated copy: the grid keeps the picture taken', () => {
+  // the core says a box partly in the copy's white cut (`cutBox`), as one past the picture's edge; the copy kept no footprint before
+  for (const deg of [20, -25]) {
+    const cut = shrink(cutTilted(image, drawn.nodes, deg, 'right', 7), 1700).image;
+    const plain = findGrid(cut);
+    assert.ok('refused' in plain, `${deg}: found without a turn`);
+    const t = searchRotated(cut, plain, findGrid, 35, thresholdsWith(), () => true);
+    assert.ok(!('refused' in t.located) && t.pose !== undefined, `${deg}: ${'refused' in t.located ? t.located.detail : 'no pose'}`);
+    assert.deepEqual(t.located.picture, footprintOf(t.pose), `${deg}`);
+  }
+  assert.equal((locate(work) as Grid).picture, undefined, 'no transform, no footprint');
+});
 
 test('tilted and cut: both are said', () => {
   const r = look(cutTilted(image, drawn.nodes, 12, 'left', 4));

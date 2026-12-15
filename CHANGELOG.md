@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A grid found on a turned copy keeps the picture taken.** Core copy updated (was `017e73e`, now `2151541`):
+  `Grid.picture` is the footprint the search was given (`geometry.ts` `footprintOf`), so that the core's `cutBox` says a box partly
+  in the copy's white cut, as one past the picture's edge (on a tilted picture cut on a side, the last columns' upper or lower
+  boxes). This package marks no box cut and sends no footprint: its payloads, reports and cell maps are unchanged. A server that
+  reads the reprocessed picture can tell such boxes from the payload's `original` mesh (nodes outside 0..1).
 - Development dependency only (Dependabot alert 1, GHSA-c6wh-w8c3-cv3g, `glob` 7.2.3, medium): `source-licenser`'s
   `sort-package-json` now gets `globby` 11, which needs no `glob` (an override, as in `model-cervical-fluid`); `glob` is no longer
   installed. Nothing shipped changes.
