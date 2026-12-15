@@ -10,6 +10,7 @@ export function gridFacts (grid: Grid, picture: Size, pose?: Pose): GridFacts {
     turns: grid.turns,
     cols: grid.cols,
     rows: grid.rows,
+    ...(grid.covered === undefined ? {} : { covered: grid.covered }),
     quality: grid.quality,
     pxPerColumn: work * Math.max(picture.width, picture.height) / Math.max(size.width, size.height),
     pxPerColumnWork: work,

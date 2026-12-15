@@ -16,6 +16,7 @@ export const ptBR = {
     'chart-cut-side': 'Fotografe o gráfico inteiro. Ele parece cortado {side}.',
     'columns-missing': 'Confira a foto. Faltam colunas {side}.',
     'rows-missing': 'Confira a foto. Faltam linhas {side}.',
+    'rows-covered': 'Confira a foto. Algumas linhas estão cobertas ou não aparecem.',
     'placement-not-proven': 'Fotografe o gráfico inteiro, plano, mais de perto. Os dias não estão nítidos.',
     tilted: 'Mantenha o gráfico reto na foto. Fica mais fácil de ler.',
     'too-tilted': 'Fotografe o gráfico reto. Ele está inclinado.',

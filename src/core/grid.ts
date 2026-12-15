@@ -21,6 +21,8 @@ export interface Grid {
   mesh: Pt[][];
   cols: number;
   rows: number;
+  /** Of the rows not located, the last ones hidden inside the picture (a sheet over them); absent when none. */
+  covered?: number;
   quality: number;
   lineSupport: number[];
 }
@@ -113,8 +115,35 @@ function rowLines (m: Maps, mesh: Pt[][], cols: number, rows: number): number {
   return least;
 }
 
+/** Per row of a mesh, how many of its box halves show no line on any side and no ink inside: hidden under something laid on the page. */
+function coveredParts (m: Maps, mesh: Pt[][], cols: number, rows: number): number[] {
+  const { w, h } = m;
+  const inside = ([x, y]: Pt): boolean => x >= 0 && y >= 0 && x < w && y < h;
+  return Array.from({ length: rows }, (_, r) => {
+    let n = 0;
+    for (let c = 0; c < cols; c++) {
+      for (const top of [1 + r * 2, 2 + r * 2]) {
+        const A = mesh[top][c]; const B = mesh[top][c + 1]; const D = mesh[top + 1][c + 1]; const E = mesh[top + 1][c];
+        if (![A, B, D, E].every(inside)) continue;
+        if (support(m.hz, w, h, A, B, false, 2) >= COVER_LINE || support(m.hz, w, h, E, D, false, 2) >= COVER_LINE ||
+          support(m.v, w, h, A, E, true, 2) >= COVER_LINE || support(m.v, w, h, B, D, true, 2) >= COVER_LINE) continue;
+        let dark = 0; let all = 0;
+        for (let a = 0.15; a < 0.86; a += 0.05) {
+          for (let b = 0.15; b < 0.86; b += 0.05) {
+            const x = Math.round((A[0] * (1 - a) + B[0] * a) * (1 - b) + (E[0] * (1 - a) + D[0] * a) * b);
+            const y = Math.round((A[1] * (1 - a) + B[1] * a) * (1 - b) + (E[1] * (1 - a) + D[1] * a) * b);
+            if (x >= 0 && y >= 0 && x < w && y < h) { all++; dark += m.thick[y * w + x]; }
+          }
+        }
+        if (all > 0 && dark / all < COVER_INK) n++;
+      }
+    }
+    return n;
+  });
+}
+
 /** One quarter turn with a lattice, and the cues used to judge it. */
-interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; rowLines: number; leftCut: string | null; label?: true; rightCut?: number; seen: number }
+interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; rowLines: number; leftCut: string | null; label?: true; rightCut?: number; seen: number; covered: number[] }
 
 /** Builds the lattice of the input turned by `turns`, or says why it cannot. */
 function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): Candidate | GridRefusal {
@@ -168,27 +197,43 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): C
   const labelMoved = label !== undefined && label !== bestOff;
   if (label !== undefined && (moves35 || !(labelMoved && Math.min(hi, label + COLS) - label >= COLS))) bestOff = label;
   const first = bestOff; const last = Math.min(hi, bestOff + COLS);
+  // a cut is said of ruling only: lattice steps whose blocks hold, most of them, more horizontal lines than a printed block, or that
+  // hold a printed block's row pattern in fewer than two blocks, are texture
+  const texture = (): GridRefusal | null => {
+    const ps: Array<Array<{ y: number; s: number }>> = [];
+    for (let a = lo; a + 3 <= hi; a += 7) ps.push(peaks(rowProfile(m, lat(a), lat(Math.min(hi, a + 7)), 0), 0.45, Math.max(3, Math.round(colW * 0.18))));
+    if (ps.filter((p) => p.length > ROW_PEAKS_MAX).length * 2 > ps.length) return { refused: 'no-grid', detail: TEXTURE };
+    let fit = 0;
+    for (const p of ps.filter((q) => q.length <= ROW_PEAKS_MAX).sort((a, b) => b.length - a.length)) {
+      const md = fitRows(p, h, colW);
+      if (md !== null && md.score >= 3 && ++fit >= Math.min(ROW_BLOCKS_MIN, ps.length)) return null;
+    }
+    return { refused: 'no-grid', detail: NO_ROWS };
+  };
+  // no first column found: no offset tried (more lines than the layout's columns and a week to spare), or none scored
+  if (found !== COLS && bestScore === -Infinity && bestOff < lo) return texture() ?? { refused: 'no-grid', detail: `no first column found (${found} evenly spaced lines)` };
   if (first < lo) {
     const xl = xAt(lat(lo), h / 2, h);
     let on = 0;
     for (let y = 0; y < h; y++) { const x = Math.round(xAt(lat(lo), y, h) - colW * 0.5); if (x >= 0 && x < w && m.hz[y * w + x] === 1) on++; }
-    if (xl >= colW * 0.6 && on < medSpan * 0.5) return { refused: 'partial-grid', detail: 'first column line not found' };
+    if (xl >= colW * 0.6 && on < medSpan * 0.5) return texture() ?? { refused: 'partial-grid', detail: 'first column line not found' };
     const n = lo - first; const unseen = COLS - found;
     const count = (unseen - n) % 7 === 0 ? String(unseen) : n + 7 > unseen ? String(n) : `${n} or 7 more; ${unseen} columns not seen`;
-    return { refused: 'partial-grid', detail: `left columns missing (${count})`, seen: found };
+    return texture() ?? { refused: 'partial-grid', detail: `left columns missing (${count})`, seen: found };
   }
   const leftMargin = xAt(lat(first), h / 2, h);
   const cols = last - first;
-  if (cols < COLS && leftMargin < colW * 0.6) return { refused: 'partial-grid', detail: `${cols} columns, left edge not visible`, seen: found };
+  if (cols < COLS && leftMargin < colW * 0.6) return texture() ?? { refused: 'partial-grid', detail: `${cols} columns, left edge not visible`, seen: found };
   let leftCut: string | null = cols < COLS && first > lo && label === undefined ? 'left columns missing (ruled columns left of the first column)' : null;
-  if (cols < 14) return { refused: 'partial-grid', detail: `${cols} columns` };
+  if (cols < 14) return texture() ?? { refused: 'partial-grid', detail: `${cols} columns` };
   const V = Array.from({ length: cols + 1 }, (_, c) => lat(first + c));
 
   const blocks: Array<[number, number]> = [];
   for (let c = 0; c < cols; c += 7) if (Math.min(cols, c + 7) - c >= 3) blocks.push([c, Math.min(cols, c + 7)]);
   const profs = blocks.map(([a, b]) => rowProfile(m, V[a], V[b], 0));
   const pks = profs.map((p) => peaks(p, 0.45, Math.max(3, Math.round(colW * 0.18))));
-  const mid = pks.map((p, i) => ({ i, n: p.length + p.reduce((a, q) => a + q.s, 0) })).sort((a, b) => b.n - a.n);
+  const mid = pks.map((p, i) => ({ i, n: p.length + p.reduce((a, q) => a + q.s, 0) })).filter(({ i }) => pks[i].length <= ROW_PEAKS_MAX).sort((a, b) => b.n - a.n);
+  if (mid.length === 0) return { refused: 'no-grid', detail: TEXTURE };
   let model: RowModel | null = null; let ref = -1;
   for (const { i } of mid) { const md = fitRows(pks[i], h, colW); if (md !== null && (model === null || md.score > model.score)) { model = md; ref = i; } }
   if (model === null || model.score < 3) return { refused: 'no-grid', detail: `row pattern not found (${model?.score.toFixed(1) ?? 'none'})` };
@@ -307,7 +352,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): C
   for (let c = 0; c < 5; c++) leftRight += boxInk(c) - boxInk(cols - 1 - c);
   const overTop = beyond(0, -1); const over = overTop + beyond(1 + rows * 2, 1);
   const inPage = mesh.map((row) => row.map(([x, y]) => [x / scale, y / scale] as Pt));
-  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, rowLines: rowLines(m, mesh, cols, rows), leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found };
+  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, rowLines: rowLines(m, mesh, cols, rows), leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found, covered: coveredParts(m, mesh, cols, rows) };
 }
 
 /** Share, 0 to 1, of header boxes that must show print. */
@@ -456,14 +501,30 @@ export interface FindGridOptions {
 /** The search, then after a refusal with no cut seen, the search again on a face-on guess of a picture shot at a slant. */
 export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRefusal {
   const plain = searchGrid(image, o);
-  if (!('refused' in plain) || !(plain.refused === 'no-grid' || plain.detail.startsWith(NOT_PROVEN))) return plain;
+  if (!('refused' in plain) || TEXTURED.has(plain) || !(plain.refused === 'no-grid' || plain.detail.startsWith(NOT_PROVEN))) return plain;
   return slanted(image, o) ?? plain;
 }
 
+/** A block of 7 columns shows at most this many horizontal lines to be fitted rows: the printed lines and what writing adds; texture shows more. */
+const ROW_PEAKS_MAX = 24;
+/** The refusal of a quarter turn whose every block is texture. */
+const TEXTURE = `row pattern not found (more than ${ROW_PEAKS_MAX} lines in every block)`;
+/** A cut is said only when this many of its blocks (all of them when fewer) hold the row pattern: one block of texture can fit it by chance. */
+const ROW_BLOCKS_MIN = 2;
+/** The refusal of a quarter turn about to say a cut whose blocks do not hold the row pattern: texture too. */
+const NO_ROWS = 'row pattern not found (no block of the ruled columns holds a chart\'s rows)';
+/** The search's refusals of a picture that is texture every way round: no face-on search runs on them. */
+const TEXTURED = new WeakSet<GridRefusal>();
 /** The least share of a mesh's segments on a line. */
 const QUALITY_MIN = 0.72;
 /** Every line of a placed mesh lies on the page's horizontal lines this much at least (`rowLines`): a line put between them gives 0. */
 const ROW_LINE_MIN = 0.15;
+/** A side of a box half is drawn when this share of it lies on a line (`coveredParts`). */
+const COVER_LINE = 0.3;
+/** A box half holds no ink when less than this share of its inside is dark. */
+const COVER_INK = 0.01;
+/** The last rows with this many hidden box halves or more, each of them, are not located: hidden under a sheet, not left blank. */
+const COVER_MIN = 6;
 /** How a refusal's detail starts when a mesh is found and its placement is not proven. */
 const NOT_PROVEN = 'grid placement not proven';
 
@@ -514,26 +575,30 @@ function slanted (image: Raster, o: FindGridOptions): Grid | null {
   const { quality, lineSupport } = meshQuality(pm, work, g.cols, g.rows);
   if (quality < QUALITY_MIN || stampContrast(pim, work, g.rows, g.cols) < STAMP_CONTRAST_MIN) return null;
   if (runsOn(pm, work, g.rows, 0, 1) || runsOn(pm, work, g.rows, COLS, COLS - 1)) return null;
-  return { template: TEMPLATE, turns: g.turns, page, mesh, cols: g.cols, rows: g.rows, quality, lineSupport };
+  return { template: TEMPLATE, turns: g.turns, page, mesh, cols: g.cols, rows: g.rows, ...(g.covered === undefined ? {} : { covered: g.covered }), quality, lineSupport };
 }
 
 /** Tries the four quarter turns and returns the best lattice when every check passes, else a refusal. */
 function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
   let best: Candidate | null = null; let none: GridRefusal | null = null;
-  interface Cut { detail: string; seen: number; turns: 0 | 1 | 2 | 3 }
+  /** `contrast`: for a cut seen on a mesh, its stamps' colour less its descriptions' (positive the page's right way up). */
+  interface Cut { detail: string; seen: number; turns: 0 | 1 | 2 | 3; contrast?: number }
   const cuts: Cut[] = [];
-  const seeCut = (detail: string, seen: number, turns: 0 | 1 | 2 | 3): void => { cuts.push({ detail, seen, turns }); };
+  const seeCut = (detail: string, seen: number, turns: 0 | 1 | 2 | 3, contrast?: number): void => { cuts.push({ detail, seen, turns, ...(contrast === undefined ? {} : { contrast }) }); };
+  let textures = 0;
   for (const turns of [0, 1, 2, 3] as const) {
     const g = tryOrientation(image, turns, o.pastLine === true);
     if ('refused' in g) {
-      if (g.refused === 'no-grid') none = g; else seeCut(g.detail, g.seen ?? 0, turns);
+      if (g.refused === 'no-grid') { none = g; if (g.detail === TEXTURE || g.detail === NO_ROWS) textures++; } else seeCut(g.detail, g.seen ?? 0, turns);
       continue;
     }
-    if (g.leftCut !== null && g.grid.quality >= QUALITY_MIN) seeCut(g.leftCut, g.seen, turns);
+    if (g.leftCut !== null && g.grid.quality >= QUALITY_MIN) seeCut(g.leftCut, g.seen, turns, g.contrast);
     if (best === null || g.value > best.value) best = g;
   }
   const most = (cs: Cut[]): Cut | null => cs.reduce<Cut | null>((a, c) => (a === null || c.seen > a.seen ? c : a), null);
   const said = (c: Cut): GridRefusal => ({ refused: 'partial-grid', detail: `${c.detail}; picture side cut: ${PICTURE_SIDE[c.turns]}`, side: PICTURE_SIDE[c.turns] });
+  // texture every way round: no lattice to warp to a face-on guess either
+  if (textures === 4 && none !== null) { TEXTURED.add(none); return none; }
   if (best === null) {
     const c = most(cuts);
     return c === null ? none ?? { refused: 'no-grid', detail: 'no orientation' } : c.seen >= 14 ? said(c) : { refused: 'partial-grid', detail: c.detail };
@@ -542,7 +607,10 @@ function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
   const cutRefusal = (): GridRefusal | null => {
     if (b.leftCut !== null && b.contrast >= STAMP_CONTRAST_MIN && b.overTop < OVER_TOP_MAX) return said({ detail: b.leftCut, seen: b.seen, turns: b.grid.turns });
     const c = most(cuts.filter((x) => x.seen >= 14 && x.turns !== b.grid.turns && (x.turns - b.grid.turns) % 2 === 0));
-    return c === null ? null : said(c);
+    if (c === null) return null;
+    // the best candidate the right way up, the cut's own mesh not: its left, seen upside down, is the chart's right (same picture side)
+    if (b.contrast >= STAMP_CONTRAST_MIN && c.contrast !== undefined && c.contrast < STAMP_CONTRAST_MIN) return said({ ...c, detail: 'right columns missing (the cut seen with the page upside down)' });
+    return said(c);
   };
   if (best.grid.quality < QUALITY_MIN) return { refused: 'no-grid', detail: 'mesh not supported by lines', quality: best.grid.quality };
   if (best.rightCut !== undefined) {
@@ -559,6 +627,10 @@ function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
   }
   // rows that do not follow the page (seen from the top or the bottom at a slant): not proven, so the face-on search runs
   if (best.rowLines < ROW_LINE_MIN) return { refused: 'partial-grid', detail: `grid placement not proven: a horizontal line of the mesh is off the page's lines (${best.rowLines.toFixed(2)})`, quality: best.grid.quality };
+  // last rows hidden under a sheet inside the picture: not located, as rows past its edge (their boxes would be taken as blank)
+  let hidden = best.grid.rows;
+  while (hidden > 0 && best.covered[hidden - 1] >= COVER_MIN) hidden--;
+  if (hidden < best.grid.rows) best = { ...best, grid: { ...best.grid, rows: hidden, covered: best.grid.rows - hidden } };
   if (best.grid.rows === 0) return { refused: 'partial-grid', detail: 'no complete row', quality: best.grid.quality };
   const widths = numberWidths(best.grid); const days = numbersStart(widths);
   if (best.grid.cols < COLS) {

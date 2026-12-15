@@ -18,6 +18,7 @@ const CHECKS: Record<CheckCode, true> = {
   'placement-not-proven': true,
   'columns-missing': true,
   'rows-missing': true,
+  'rows-covered': true,
   'too-tilted': true,
   tilted: true,
   blurred: true,

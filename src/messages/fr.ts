@@ -16,6 +16,7 @@ export const fr = {
     'chart-cut-side': 'Photographiez le tableau entier. Il semble coupé {side}.',
     'columns-missing': 'Vérifiez la photo. Des colonnes manquent {side}.',
     'rows-missing': 'Vérifiez la photo. Des lignes manquent {side}.',
+    'rows-covered': 'Vérifiez la photo. Des lignes sont couvertes ou ne se voient pas.',
     'placement-not-proven': 'Photographiez le tableau entier, à plat, de plus près. Les jours ne sont pas nets.',
     tilted: 'Gardez le tableau droit sur la photo. Il sera plus facile à lire.',
     'too-tilted': 'Reprenez la photo avec le tableau bien droit. Il est penché.',

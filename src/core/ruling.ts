@@ -160,8 +160,15 @@ export function solve3 (A: number[][], b: number[]): [number, number, number] | 
 /** How much of a segment has mask pixels within `tol` px. */
 export function support (mask: Uint8Array, w: number, h: number, p: Pt, q: Pt, vertical: boolean, tol: number): number {
   const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1])));
+  // only the points that can meet the picture are looked at: the same share, the same count of points, without walking far outside it
+  let from = 0; let to = n - 1;
+  for (const [a, b, lo, hi] of [[p[0], q[0], vertical ? -tol - 2 : -2, vertical ? w + tol + 1 : w + 1], [p[1], q[1], vertical ? -2 : -tol - 2, vertical ? h + 1 : h + tol + 1]]) {
+    if (a === b) { if (a < lo || a > hi) return 0; continue; }
+    const k0 = (lo - a) / (b - a) * (n - 1); const k1 = (hi - a) / (b - a) * (n - 1);
+    from = Math.max(from, Math.floor(Math.min(k0, k1))); to = Math.min(to, Math.ceil(Math.max(k0, k1)));
+  }
   let hit = 0;
-  for (let k = 0; k < n; k++) {
+  for (let k = from; k <= to; k++) {
     const x = p[0] + (q[0] - p[0]) * k / (n - 1); const y = p[1] + (q[1] - p[1]) * k / (n - 1);
     for (let d = -tol; d <= tol; d++) {
       const xx = Math.round(vertical ? x + d : x); const yy = Math.round(vertical ? y : y + d);

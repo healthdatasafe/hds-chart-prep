@@ -13,7 +13,7 @@ import { LIB } from './version.ts';
 export type Level = 'pass' | 'info' | 'warn' | 'block' | 'skipped';
 export type Basis = 'certain' | 'reader-refuses' | 'threshold' | 'measure-only';
 export type CheckCode = 'decode-failed' | 'decode-unsupported' | 'decode-too-large' | 'too-small' | 'low-resolution' | 'not-a-chart'
-  | 'form-not-supported' | 'no-grid' | 'chart-cut' | 'columns-missing' | 'rows-missing' | 'placement-not-proven' | 'tilted' | 'too-tilted' | 'blurred' | 'too-dark'
+  | 'form-not-supported' | 'no-grid' | 'chart-cut' | 'columns-missing' | 'rows-missing' | 'rows-covered' | 'placement-not-proven' | 'tilted' | 'too-tilted' | 'blurred' | 'too-dark'
   | 'uneven-light' | 'not-checked';
 
 /** `side`: side of the picture as displayed. `columns`, `rows`: the chart's own numbers, from 1, inclusive. */
@@ -67,11 +67,15 @@ export interface QualityReport {
   ms: { total: number; probe: number; form?: number; grid?: number; gates?: number; cells?: number };
 }
 
-/** A located grid. `right`, `bottom`: the sides of the picture those of the chart face. `preRotationDeg`: found on a rotated copy. */
+/**
+ * A located grid. `right`, `bottom`: the sides of the picture those of the chart face. `preRotationDeg`: found on a rotated copy.
+ * `covered`: of the rows not located, the last ones hidden inside the picture (a sheet over them), not cut by its edge.
+ */
 export interface GridFacts {
   turns: Turns;
   cols: number;
   rows: number;
+  covered?: number;
   quality: number;
   pxPerColumn: number;
   pxPerColumnWork: number;
@@ -150,7 +154,11 @@ function checksOf (k: Known): Check[] {
     add(code, 'threshold', true, { value: n, unit: 'count', threshold: 0, region });
   };
   missing('columns-missing', grid?.cols, cols, grid?.right);
-  missing('rows-missing', grid?.rows, rows, grid?.bottom);
+  // rows hidden inside the picture are said apart from rows past its edge: no side, the photo is not cut there
+  const covered = grid?.covered ?? 0;
+  missing('rows-missing', grid === undefined ? undefined : grid.rows + covered, rows, grid?.bottom);
+  if (grid === undefined || covered === 0) add('rows-covered', 'threshold', grid === undefined ? null : false, grid === undefined ? {} : { value: 0, unit: 'count', threshold: 0 });
+  else add('rows-covered', 'threshold', true, { value: covered, unit: 'count', threshold: 0, region: { rows: [grid.rows + 1, grid.rows + covered] } });
   add('too-tilted', 'reader-refuses', grid === undefined && refusal === undefined ? null : tooTilted, tooTilted ? { value: Math.abs(k.estimateDeg ?? 0), unit: 'degree', ...provisional('tiltBlock'), detail: refusal?.detail } : provisional('tiltBlock'));
   add('tilted', 'threshold', grid === undefined ? null : rotated !== undefined, rotated === undefined ? provisional('tiltMin') : { value: Math.abs(rotated), unit: 'degree', ...provisional('tiltMin') });
 
