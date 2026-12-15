@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-15)
 
 - **The paper a turn adds is never a sheet.** Core copy updated (was `488c11b`, now `017e73e`; a regression of the covered-rows
   check): a tilted picture is turned upright on a copy with white corners, and that white was taken for a sheet over the
