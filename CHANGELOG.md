@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Development dependency only (Dependabot alert 1, GHSA-c6wh-w8c3-cv3g, `glob` 7.2.3, medium): `source-licenser`'s
+  `sort-package-json` now gets `globby` 11, which needs no `glob` (an override, as in `model-cervical-fluid`); `glob` is no longer
+  installed. Nothing shipped changes.
+
 ## 0.5.0 (2026-12-15)
 
 - **The paper a turn adds is never a sheet.** Core copy updated (was `488c11b`, now `017e73e`; a regression of the covered-rows
