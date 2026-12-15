@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The paper a turn adds is never a sheet.** Core copy updated (was `488c11b`, now `017e73e`; a regression of the covered-rows
+  check): a tilted picture is turned upright on a copy with white corners, and that white was taken for a sheet over the
+  chart. A drawn chart tilted 20 to 30 degrees and cut on the right lost its last 1 or 2 rows as `rows-covered`; cut at the bottom,
+  1 to 3 rows were said covered. The search is now told where the picture is on the copy (`geometry.ts` `footprintOf`, the core's
+  `FindGridOptions.picture`): cut on the right, every row is located again; cut at the bottom, the rows the picture holds whole are
+  located and the others are `rows-missing`, never `rows-covered` (some of these pictures were blocked before: a line of the mesh
+  off the page's lines, the rows in the white). A sheet laid inside the picture is still `rows-covered`.
 - **Texture is no grid, quickly; rows under a sheet are said apart.** Core copy updated (was `d18ca2f`, now `488c11b`, taking in
   `59be044` and `488c11b`):
   - A picture of texture (fine or coarse cells, no ruling) is blocked `no-grid`: a quarter turn whose blocks of 7 columns hold more

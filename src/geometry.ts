@@ -1,5 +1,5 @@
 /** Distances on a located grid, and the one map from its page back to the picture. */
-import type { Grid } from './core/grid.ts';
+import type { Footprint, Grid } from './core/grid.ts';
 import type { Pt } from './core/raster.ts';
 import { hLines, templateById } from './template.ts';
 
@@ -50,6 +50,18 @@ const compose = (n: Affine, m: Affine): Affine => [
 /** Width and height of the picture the grid search ran on (the turn undone). */
 export const searchedSize = (g: Grid): Size => (g.turns % 2 === 0 ? { width: g.page.width, height: g.page.height } : { width: g.page.height, height: g.page.width });
 
+/** From pixels of the rotated copy to pixels of the raster it was rotated from: the pre-rotation undone. */
+function unrotate (pose: Pose): Affine {
+  const t = pose.preRotationDeg * Math.PI / 180; const c = Math.cos(t); const s = Math.sin(t);
+  const cx = pose.rotated.width / 2; const cy = pose.rotated.height / 2;
+  return [c, s, pose.source.width / 2 - c * cx - s * cy, -s, c, pose.source.height / 2 + s * cx - c * cy];
+}
+
+/** The raster a rotated copy was made from, as the grid search takes it: the copy's white corners are outside it, never a sheet. */
+export function footprintOf (pose: Pose): Footprint {
+  return { H: [...unrotate(pose), 0, 0, 1], width: pose.source.width, height: pose.source.height };
+}
+
 /** From pixels of the grid's page to the picture as displayed, 0..1: the turn undone, then the pre-rotation, then the scale. */
 export function toPicture (g: Grid, pose?: Pose): Affine {
   const W = g.page.width; const H = g.page.height;
@@ -57,10 +69,7 @@ export function toPicture (g: Grid, pose?: Pose): Affine {
   const size = pose?.source ?? searchedSize(g);
   const scale: Affine = [1 / size.width, 0, 0, 0, 1 / size.height, 0];
   if (pose === undefined) return compose(scale, unturn);
-  const t = pose.preRotationDeg * Math.PI / 180; const c = Math.cos(t); const s = Math.sin(t);
-  const cx = pose.rotated.width / 2; const cy = pose.rotated.height / 2;
-  const back: Affine = [c, s, size.width / 2 - c * cx - s * cy, -s, c, size.height / 2 + s * cx - c * cy];
-  return compose(scale, compose(back, unturn));
+  return compose(scale, compose(unrotate(pose), unturn));
 }
 
 /** Which side of the displayed picture a side of the upright chart faces most. */

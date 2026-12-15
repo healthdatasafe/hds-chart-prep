@@ -1,6 +1,6 @@
 /** The whole check of one picture, in one pass. */
 import { gray, shrink } from './core/raster.ts';
-import type { Grid, GridRefusal } from './core/grid.ts';
+import type { FindGridOptions, Grid, GridRefusal } from './core/grid.ts';
 import type { Raster } from './core/raster.ts';
 import { triage } from './core/triage.ts';
 import { cellMap } from './cell-map.ts';
@@ -8,7 +8,7 @@ import type { CellMap } from './cell-map.ts';
 import { engineOf } from './engine.ts';
 import { gridFacts } from './facts.ts';
 import { gates, pagePaper } from './gates.ts';
-import { apply, nodesOf, pictureSide, skewOf, toPicture } from './geometry.ts';
+import { apply, footprintOf, nodesOf, pictureSide, skewOf, toPicture } from './geometry.ts';
 import type { Pose } from './geometry.ts';
 import { meshJson } from './mesh.ts';
 import type { MeshPayload } from './mesh.ts';
@@ -109,8 +109,9 @@ export function cutByEdge (g: Grid, pose: Pose, cols: number): GridRefusal | nul
  * After a refusal of the plain search: rotate by the tilt and search; refused again, two more angles beside it; then once more by
  * what the mesh found says is left.
  */
-export function searchRotated (work: Raster, plain: GridRefusal, search: (r: Raster) => Grid | GridRefusal, cols: number, t: Thresholds, allowed: () => boolean): Turned {
-  const find = ({ image, pose }: { image: Raster; pose: Pose }): Grid | GridRefusal => { const g = search(image); return 'refused' in g ? g : cutByEdge(g, pose, cols) ?? g; };
+export function searchRotated (work: Raster, plain: GridRefusal, search: (r: Raster, o?: FindGridOptions) => Grid | GridRefusal, cols: number, t: Thresholds, allowed: () => boolean): Turned {
+  // the copy's white corners are outside the picture: rows there are cut by its edge, never covered
+  const find = ({ image, pose }: { image: Raster; pose: Pose }): Grid | GridRefusal => { const g = search(image, { picture: footprintOf(pose) }); return 'refused' in g ? g : cutByEdge(g, pose, cols) ?? g; };
   const tilt = estimateTilt(work);
   if (tilt === null) return { located: plain };
   const estimateDeg = tilt.deg;
@@ -188,7 +189,7 @@ export function runCheck (raster: Raster, options: CheckOptions = {}, onStage: (
   a = now();
   // what a search takes, learnt as they run: the prediction may be short on a busy device
   let cost = predicted;
-  const find = (r: Raster): Grid | GridRefusal => { const from = now(); const g = engine.findGrid(r); cost = Math.max(cost, now() - from); return g; };
+  const find = (r: Raster, o?: FindGridOptions): Grid | GridRefusal => { const from = now(); const g = engine.findGrid(r, o); cost = Math.max(cost, now() - from); return g; };
   let turned: Turned = { located: (given as Grid | GridRefusal | undefined) ?? find(work) };
   if (options.located === undefined && cost <= left()) {
     const again = secondLook(raster, turned.located, workSide, find);

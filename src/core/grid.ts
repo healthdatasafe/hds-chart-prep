@@ -3,8 +3,8 @@ import { chain, mapsOf, peaks, rowProfile, support, verticalLines, xAt } from '.
 import type { Maps } from './ruling.ts';
 import { rectifier, warp } from './perspective.ts';
 import { latticeOf } from './span.ts';
-import { applyH, invert3, rotate, shrink } from './raster.ts';
-import type { Pt, Raster } from './raster.ts';
+import { applyH, invert3, mul, rotate, shrink } from './raster.ts';
+import type { Mat3, Pt, Raster } from './raster.ts';
 
 /** Id of the only layout this finder knows. */
 export const TEMPLATE = 'fc-35x6';
@@ -115,10 +115,31 @@ function rowLines (m: Maps, mesh: Pt[][], cols: number, rows: number): number {
   return least;
 }
 
-/** Per row of a mesh, how many of its box halves show no line on any side and no ink inside: hidden under something laid on the page. */
-function coveredParts (m: Maps, mesh: Pt[][], cols: number, rows: number): number[] {
+/** The picture taken that an image was made from by a turn or a warp: `H` maps the image's pixels to its pixels. Outside it: white fill. */
+export interface Footprint { H: Mat3; width: number; height: number }
+
+/** A point of an image in the picture taken, or null when it is not in front of it. */
+function onPicture (f: Footprint, [x, y]: Pt): Pt | null {
+  const z = f.H[6] * x + f.H[7] * y + f.H[8];
+  return z <= 0 ? null : [(f.H[0] * x + f.H[1] * y + f.H[2]) / z, (f.H[3] * x + f.H[4] * y + f.H[5]) / z];
+}
+
+/** How far a point lies past the edge of the picture taken that the chart's bottom faces, in work pixels (negative inside). */
+function pastBottom (f: Footprint, toPicture: (p: Pt) => Pt | null, p: Pt): number {
+  const q = toPicture(p); const r = toPicture([p[0], p[1] + 1]);
+  if (q === null || r === null) return Infinity;
+  const dx = r[0] - q[0]; const dy = r[1] - q[1];
+  if (Math.abs(dx) > Math.abs(dy)) return (dx > 0 ? q[0] - f.width : -q[0]) / Math.abs(dx);
+  return (dy > 0 ? q[1] - f.height : -q[1]) / Math.abs(dy);
+}
+
+/**
+ * Per row of a mesh, how many of its box halves show no line on any side and no ink inside: hidden under something laid on the page.
+ * Halves not wholly in the picture taken (`within`) are not counted: a transform's white fill is no sheet.
+ */
+function coveredParts (m: Maps, mesh: Pt[][], cols: number, rows: number, within: (p: Pt) => boolean): number[] {
   const { w, h } = m;
-  const inside = ([x, y]: Pt): boolean => x >= 0 && y >= 0 && x < w && y < h;
+  const inside = (p: Pt): boolean => p[0] >= 0 && p[1] >= 0 && p[0] < w && p[1] < h && within(p);
   return Array.from({ length: rows }, (_, r) => {
     let n = 0;
     for (let c = 0; c < cols; c++) {
@@ -146,11 +167,13 @@ function coveredParts (m: Maps, mesh: Pt[][], cols: number, rows: number): numbe
 interface Candidate { grid: Grid; value: number; numbered: number; contrast: number; overTop: number; rowLines: number; leftCut: string | null; label?: true; rightCut?: number; seen: number; covered: number[] }
 
 /** Builds the lattice of the input turned by `turns`, or says why it cannot. */
-function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): Candidate | GridRefusal {
+function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false, picture?: Footprint): Candidate | GridRefusal {
   const page = rotate(full, turns);
   const { image: im, scale } = shrink(page, 1700);
   const m = mapsOf(im);
   const { w, h } = m;
+  const toPicture = picture === undefined ? null : (p: Pt): Pt | null => onPicture(picture, turnPt([p[0] / scale, p[1] / scale], (4 - turns) % 4, page.width, page.height));
+  const within = (p: Pt): boolean => { if (toPicture === null || picture === undefined) return true; const q = toPicture(p); return q !== null && q[0] >= 0 && q[1] >= 0 && q[0] <= picture.width && q[1] <= picture.height; };
   const lines = verticalLines(m, Math.round(h * 0.15), Math.round(h * 0.85));
   const ch = chain(lines, h / 2, h, w);
   if (ch.length < 12) return { refused: 'no-grid', detail: `${ch.length} evenly spaced lines` };
@@ -296,7 +319,9 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): C
     for (let r = 0; r < HLINES; r++) { const win = off.slice(Math.max(0, r - 2), Math.min(off.length, r + 2)).sort((a, b) => a - b); mesh[r][c] = [mesh[r][c][0] + win[Math.floor(win.length / 2)], mesh[r][c][1]]; }
   }
   let rows = 0;
-  for (let r = 0; r < ROWS; r++) if (mesh[2 + r * 2 + 1].every((p) => p[1] < h + colW * 0.3)) rows = r + 1; else break;
+  for (let r = 0; r < ROWS; r++) {
+    if (mesh[2 + r * 2 + 1].every((p) => p[1] < h + colW * 0.3 && (toPicture === null || picture === undefined || pastBottom(picture, toPicture, p) < colW * 0.3))) rows = r + 1; else break;
+  }
   if (cols < COLS && leftCut === null && label === undefined) {
     let n2 = 0; let s2 = 0;
     for (let r = 0; r < 2 + rows * 2; r++) {
@@ -352,7 +377,7 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false): C
   for (let c = 0; c < 5; c++) leftRight += boxInk(c) - boxInk(cols - 1 - c);
   const overTop = beyond(0, -1); const over = overTop + beyond(1 + rows * 2, 1);
   const inPage = mesh.map((row) => row.map(([x, y]) => [x / scale, y / scale] as Pt));
-  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, rowLines: rowLines(m, mesh, cols, rows), leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found, covered: coveredParts(m, mesh, cols, rows) };
+  return { grid: { template: TEMPLATE, turns, page, mesh: inPage, cols, rows, quality, lineSupport }, value: quality + model.score / 30 + Math.max(-0.4, Math.min(0.4, contrast * 3)) + rows * 0.02 - over + 0.8 * numbered / cols + 0.12 * leftRight, numbered: numbered / cols, contrast, overTop, rowLines: rowLines(m, mesh, cols, rows), leftCut, ...(labelMoved && bestOff === label ? { label: true as const } : {}), ...(rightCut ? { rightCut: cols } : {}), seen: found, covered: coveredParts(m, mesh, cols, rows, within) };
 }
 
 /** Share, 0 to 1, of header boxes that must show print. */
@@ -494,9 +519,13 @@ const PICTURE_SIDE = ['left', 'bottom', 'right', 'top'] as const;
 /** The three placement cues together. */
 const placed = (g: Candidate): boolean => g.numbered >= HEADER_NUMBERS_MIN && g.overTop < OVER_TOP_MAX && g.contrast >= STAMP_CONTRAST_MIN;
 
-/** `pastLine`: a whole lattice may be shifted to start right of the printed side column. */
+/**
+ * `pastLine`: a whole lattice may be shifted to start right of the printed side column. `picture`: the picture taken, when the image
+ * is a turned copy of it with white around: that white is outside the picture, never a sheet over the chart.
+ */
 export interface FindGridOptions {
   pastLine?: boolean;
+  picture?: Footprint;
 }
 /** The search, then after a refusal with no cut seen, the search again on a face-on guess of a picture shot at a slant. */
 export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRefusal {
@@ -556,7 +585,9 @@ function slanted (image: Raster, o: FindGridOptions): Grid | null {
   const r = rectifier(mapsOf(im));
   if (r === null) return null;
   const canvas = warp(im, r.H, r.width, r.height);
-  const g = searchGrid(canvas, o);
+  const toImage = mul([1 / scale, 0, 0, 0, 1 / scale, 0, 0, 0, 1], invert3(r.H));
+  const picture: Footprint = o.picture === undefined ? { H: toImage, width: image.width, height: image.height } : { ...o.picture, H: mul(o.picture.H, toImage) };
+  const g = searchGrid(canvas, { ...o, picture });
   if ('refused' in g || g.cols < COLS || g.rows === 0) return null;
   if (!numbersStart(numberWidths(g)).shown) return null;
   const back = invert3(r.H);
@@ -587,7 +618,7 @@ function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
   const seeCut = (detail: string, seen: number, turns: 0 | 1 | 2 | 3, contrast?: number): void => { cuts.push({ detail, seen, turns, ...(contrast === undefined ? {} : { contrast }) }); };
   let textures = 0;
   for (const turns of [0, 1, 2, 3] as const) {
-    const g = tryOrientation(image, turns, o.pastLine === true);
+    const g = tryOrientation(image, turns, o.pastLine === true, o.picture);
     if ('refused' in g) {
       if (g.refused === 'no-grid') { none = g; if (g.detail === TEXTURE || g.detail === NO_ROWS) textures++; } else seeCut(g.detail, g.seen ?? 0, turns);
       continue;
