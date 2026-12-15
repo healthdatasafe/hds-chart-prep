@@ -25,6 +25,8 @@ export interface Grid {
   covered?: number;
   quality: number;
   lineSupport: number[];
+  /** The picture taken, when the raster searched was made from it by a transform (`FindGridOptions.picture`). */
+  picture?: Footprint;
 }
 /** Why a page has no located lattice. `detail` is for logs. */
 export interface GridRefusal { refused: 'no-grid' | 'partial-grid'; detail: string; quality?: number; seen?: number; side?: 'left' | 'bottom' | 'right' | 'top' }
@@ -529,9 +531,10 @@ export interface FindGridOptions {
 }
 /** The search, then after a refusal with no cut seen, the search again on a face-on guess of a picture shot at a slant. */
 export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRefusal {
+  const kept = (g: Grid | GridRefusal): Grid | GridRefusal => ('refused' in g || o.picture === undefined ? g : { ...g, picture: o.picture });
   const plain = searchGrid(image, o);
-  if (!('refused' in plain) || TEXTURED.has(plain) || !(plain.refused === 'no-grid' || plain.detail.startsWith(NOT_PROVEN))) return plain;
-  return slanted(image, o) ?? plain;
+  if (!('refused' in plain) || TEXTURED.has(plain) || !(plain.refused === 'no-grid' || plain.detail.startsWith(NOT_PROVEN))) return kept(plain);
+  return kept(slanted(image, o) ?? plain);
 }
 
 /** A block of 7 columns shows at most this many horizontal lines to be fitted rows: the printed lines and what writing adds; texture shows more. */
