@@ -16,6 +16,7 @@ export const en = {
     'chart-cut-side': 'Photograph the whole chart. It seems cut off {side}.',
     'columns-missing': 'Check the photo. Some columns are missing {side}.',
     'rows-missing': 'Check the photo. Some rows are missing {side}.',
+    'rows-covered': 'Check the photo. Some rows are covered or not visible.',
     'placement-not-proven': 'Photograph the whole chart, flat, a little closer. The days are not clear.',
     tilted: 'Keep the chart straight in the photo. It is easier to read.',
     'too-tilted': 'Photograph the chart straight. It is tilted.',

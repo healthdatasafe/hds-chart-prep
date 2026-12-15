@@ -46,6 +46,7 @@ export const DEFAULT_POLICY: Record<CheckCode, Level> = {
   'chart-cut': 'block',
   'columns-missing': 'warn',
   'rows-missing': 'warn',
+  'rows-covered': 'warn',
   'placement-not-proven': 'block',
   tilted: 'info',
   'too-tilted': 'block',

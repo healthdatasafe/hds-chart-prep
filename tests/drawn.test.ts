@@ -128,7 +128,9 @@ test('tilted and cut on the left by whole weeks: never placed a week off; a righ
       const cut = cutTilted(picture, nodes, deg, 'right', 7); const r = runCheck(cut, { budgetMs: 0, cells: 'none' });
       assert.ok(r.mesh !== undefined, `${name} ${deg} right: ${JSON.stringify(r.report.messages)}`);
       assert.equal(r.report.verdict, 'warn');
-      const pic = preRotate(picture, deg).image; const want = rotated(nodes, picture.width, picture.height, pic.width, pic.height, deg).map((row) => row.slice(0, (r.mesh?.cols ?? 0) + 1));
+      // the last rows, cut at a slant by the picture's edge, may be in the paper the turn adds: not located (`rows-covered`)
+      assert.ok((r.mesh?.rows ?? 0) >= 4, `${name} ${deg}: ${r.mesh?.rows} rows`);
+      const pic = preRotate(picture, deg).image; const want = rotated(nodes, picture.width, picture.height, pic.width, pic.height, deg).slice(0, 2 + (r.mesh?.rows ?? 0) * 2).map((row) => row.slice(0, (r.mesh?.cols ?? 0) + 1));
       assert.ok(p95(offsets(pixels(r.mesh), want)) < 0.5, `${name} ${deg}`);
     }
   }

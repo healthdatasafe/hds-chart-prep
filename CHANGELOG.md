@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **Texture is no grid, quickly; rows under a sheet are said apart.** Core copy updated (was `d18ca2f`, now `488c11b`, taking in
+  `59be044` and `488c11b`):
+  - A picture of texture (fine or coarse cells, no ruling) is blocked `no-grid`: a quarter turn whose blocks of 7 columns hold more
+    horizontal lines than a printed block, or that holds the printed row pattern in fewer than two blocks, is no lattice; no row
+    model is fitted on such a block, and a picture that is texture every way round gets no face-on search. Such pictures took
+    seconds to tens of seconds, or were blocked `chart-cut` naming a side, once with a negative count in the log text. On a
+    desktop, the whole check (`cells: 'none'`): fine texture 2.6 to 3.6 s before, about 1.1 s now; coarse texture, blocked
+    `chart-cut` in 0.4 to 0.75 s before, now `no-grid` in 0.7 to 1.7 s (the face-on search runs on it); a drawn chart 0.56 s, as
+    before.
+  - A chart cut on the right, at a strong left or right slant, whose cut was seen with the page upside down, is now said cut on
+    the right (`right columns missing`), never on the left; the picture's side is unchanged.
+  - The last rows hidden under a sheet laid inside the picture (box halves with no line on any side and no ink) are no longer
+    located as blank rows: `Grid.covered` counts them, and the report has a new check, `rows-covered` (`warn`, region: the rows),
+    with its own message in en, fr and pt-BR. `rows-missing` keeps the rows past the picture's edge.
+  - The line support of a segment looks only at its points that can meet the picture: the same share, without walking far outside
+    it (a mesh guessed on texture put nodes far out).
+- New check code `rows-covered` (listed after `rows-missing` in `CHECK_CODES` and `MESSAGE_CODES`): a host with its own texts for the
+  codes needs one for it.
+- The worker's size budget goes from 27 to 28 kB gzip: it now carries the texture and covered-rows checks (about 27.1 kB).
 - **Never a chart seen from the top or the bottom with its lower rows off.** Core copy updated (was `bed779c`, now `d18ca2f`). At a slant
   seen from the top or the bottom (far side 0.85 to 0.65 of the near side), the finder placed a drawn chart with its lower rows up to
   5 columns off, or counted a row past the picture's bottom edge. A placed mesh must now lie on the page's horizontal lines, each of
