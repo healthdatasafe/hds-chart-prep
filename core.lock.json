@@ -1,6 +1,6 @@
 {
   "source": "the engine it was extracted from",
-  "commit": "488c11b956e9297fcd3d2ca1e675db74f5ffa0c2",
+  "commit": "017e73e8df6f231206c05c0d138d28d1ae333cec",
   "files": {
     "cells.ts": {
       "lerp": "d028c371669f13c88ae54a799690dd5c002a39d68933125f8819dbea3ab8fd76",
@@ -46,9 +46,12 @@
       "stampContrast": "a08e038bd3fd592270fecc81098e945ed82dd393720621a0a87edc0d50a540ad",
       "meshQuality": "2873da367749ab8aa25adddd08c7836a6431f60952c435b7da48a7a67792a64e",
       "rowLines": "5c681f1663f4673727b7a81f7b1e1d06b826d0bde474df07ea6fba688d915e54",
-      "coveredParts": "88942b2c036585f98b27fd4f3c752333a9b4d145cdb2de5bd8206e1431853385",
+      "Footprint": "df4c56f133147fad1ba07b5ad3760c5aaf1cb7ecc397c78b9c93f0d52f604486",
+      "onPicture": "1956b8f8c39fb4766c8d922aacca3790c6820779fb31965499b7bbb27b2586a2",
+      "pastBottom": "dd7b07b59d65d367bc4e714892dc2a143d7751cfb698b01c129d6163c19e8064",
+      "coveredParts": "149a1347195bf67dd450777bc29835f2533ccf7d76e537ade5a6b5e6ff75c869",
       "Candidate": "78439d7642eeacd1dbf500e7779cdc4ca1028321297d46f1048d9845af982c2c",
-      "tryOrientation": "a19ff680762285b0ef8651d0bbed8bfa6b5031101de1d2b96a553aec81bc9b20",
+      "tryOrientation": "cee61154096ca37307f4e65904dd3005e8a89c1ddf44483f215446691949f13b",
       "HEADER_NUMBERS_MIN": "873034088f3454651084bd948b30eed380f3b75ba73e7c006ef18b22566d8130",
       "STAMP_CONTRAST_MIN": "87a6ed9d38631f7520a24782433e8815ecfcb6307fc69bb3c91d7674ea7ef3b0",
       "OVER_TOP_MAX": "f8f205c6a1b1e252c33902abf56516e230d12e62420013356bfd5e0f58dd7426",
@@ -71,7 +74,7 @@
       "column7Label": "43231717fd36a9feaf3c2ce9eb4b35c5fddf3b8d45e6cd84b12130c1478b1250",
       "PICTURE_SIDE": "16be1eb5afcf9dd4cbb9909250c1f6fb58247f02725c8c976587f09b670808aa",
       "placed": "f1f1b341e56a5a14ef8b496ff7cbff30caa014112315385efd6307edb3df663d",
-      "FindGridOptions": "3f42a4b00761d274c7ad9b32eea753a966c27f2c623eaecdd434c92ef289bdbc",
+      "FindGridOptions": "e7609a44cbc2962bb5bcce9d4a9a72c4b6d87c2fc143563bb937ef154608cf66",
       "findGrid": "c0fb7466e23e946efac704c402ad0f8b1fd87be2603a2ee159456d637881d8ab",
       "ROW_PEAKS_MAX": "ceca66f43928361f4aa9a2673c10f797c1a4047a727c2126d0f31d643d64c974",
       "TEXTURE": "823fa413da0721577629feae59442e186876ff85a3b1b51b8460b6b3f3a482fa",
@@ -86,8 +89,8 @@
       "NOT_PROVEN": "a318064e518939d4c674034f34946670698528b78103a8161f69f65af3fb821e",
       "runsOn": "8409ff672a79789e52a4f228f4a89bacaf94f9bdb4700e3e783a5e9ffdad33ba",
       "turnPt": "11da23e6e7bd5443322cc7a22d2d05eabe1ccc1fc556e4c44045252b448483c3",
-      "slanted": "c151852fd0469a3be00f6fbf7f58b33f87e25a45660ebe43bdf33384105e5584",
-      "searchGrid": "1989454afb93f4fa98b0b387cc3e6c6498f4ae6764461066edc2f2396af342c1",
+      "slanted": "04e85b19422f253802c263a708c1c91d4d1d24a396635f94a75516c73048bf58",
+      "searchGrid": "fd8b718a8531acd51754014fbf8e2384530f40a4229f1a52eed26a5e85edd78d",
       "cellQuad": "f5d3fa33b5e771c217566be6bc3a53ee99e783596375c05da48ff89f6a3b95b3"
     },
     "raster.ts": {
@@ -251,8 +254,10 @@
       "./raster.ts": [
         "applyH",
         "invert3",
+        "mul",
         "rotate",
         "shrink",
+        "Mat3",
         "Pt",
         "Raster"
       ]

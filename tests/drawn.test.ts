@@ -128,10 +128,29 @@ test('tilted and cut on the left by whole weeks: never placed a week off; a righ
       const cut = cutTilted(picture, nodes, deg, 'right', 7); const r = runCheck(cut, { budgetMs: 0, cells: 'none' });
       assert.ok(r.mesh !== undefined, `${name} ${deg} right: ${JSON.stringify(r.report.messages)}`);
       assert.equal(r.report.verdict, 'warn');
-      // the last rows, cut at a slant by the picture's edge, may be in the paper the turn adds: not located (`rows-covered`)
-      assert.ok((r.mesh?.rows ?? 0) >= 4, `${name} ${deg}: ${r.mesh?.rows} rows`);
-      const pic = preRotate(picture, deg).image; const want = rotated(nodes, picture.width, picture.height, pic.width, pic.height, deg).slice(0, 2 + (r.mesh?.rows ?? 0) * 2).map((row) => row.slice(0, (r.mesh?.cols ?? 0) + 1));
+      // every row: the paper the turn adds beside the picture's edge is outside the picture, never a sheet (it was said `rows-covered`)
+      assert.deepEqual([r.mesh?.rows, r.report.checks.find((c) => c.code === 'rows-covered')?.level], [6, 'pass'], `${name} ${deg}`);
+      const pic = preRotate(picture, deg).image; const want = rotated(nodes, picture.width, picture.height, pic.width, pic.height, deg).map((row) => row.slice(0, (r.mesh?.cols ?? 0) + 1));
       assert.ok(p95(offsets(pixels(r.mesh), want)) < 0.5, `${name} ${deg}`);
+    }
+  }
+});
+
+test('tilted and cut at the bottom: the rows the picture holds are located, the others are missing, never covered', () => {
+  const pitch = drawn.nodes[0][1][0] - drawn.nodes[0][0][0];
+  for (const deg of [12, -12, 20, -25]) {
+    for (const n of [1, 2]) {
+      const pic = preRotate(image, deg).image; const at = rotated(drawn.nodes, image.width, image.height, pic.width, pic.height, deg);
+      const y = at[13 - 2 * n][17][1] + 0.25 * pitch;
+      let rows = 0;
+      for (let k = 0; k < 6; k++) if (at[3 + 2 * k].every((p) => p[1] <= y)) rows = k + 1; else break;
+      const r = runCheck(crop(pic, 0, 0, pic.width, y), { budgetMs: 0, cells: 'none' });
+      const what = `${deg}, cut under row ${6 - n}: ${JSON.stringify(r.report.messages)}`;
+      // 1 to 3 rows were said covered: a sheet the picture does not show
+      assert.equal(r.mesh?.rows, rows, what);
+      assert.equal(r.report.checks.find((c) => c.code === 'rows-covered')?.level, 'pass', what);
+      assert.equal(r.report.checks.find((c) => c.code === 'rows-missing')?.value, 6 - rows, what);
+      assert.ok(p95(offsets(pixels(r.mesh), at.slice(0, 2 + rows * 2))) < 0.5, what);
     }
   }
 });
