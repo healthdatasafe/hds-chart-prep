@@ -87,5 +87,10 @@
     "source-licenser": "^2.0.6",
     "typescript": "^5.9.0"
   },
+  "overrides": {
+    "sort-package-json": {
+      "globby": "^11.1.0"
+    }
+  },
   "author": "Health Data Safe (https://www.healthdatasafe.org)"
 }
