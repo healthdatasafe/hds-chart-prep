@@ -1,6 +1,6 @@
 /** Finds the printed lattice of a page: a header line of boxes, then rows of two boxes, whichever way the page is turned by 90 degrees. */
 import { chain, mapsOf, peaks, rowProfile, support, verticalLines, xAt } from './ruling.ts';
-import type { Maps } from './ruling.ts';
+import type { Maps, VLine } from './ruling.ts';
 import { rectifier, warp } from './perspective.ts';
 import { latticeOf } from './span.ts';
 import { applyH, invert3, mul, rotate, shrink } from './raster.ts';
@@ -178,7 +178,9 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false, pi
   const within = (p: Pt): boolean => { if (toPicture === null || picture === undefined) return true; const q = toPicture(p); return q !== null && q[0] >= 0 && q[1] >= 0 && q[0] <= picture.width && q[1] <= picture.height; };
   const lines = verticalLines(m, Math.round(h * 0.15), Math.round(h * 0.85));
   const ch = chain(lines, h / 2, h, w);
-  if (ch.length < 12) return { refused: 'no-grid', detail: `${ch.length} evenly spaced lines` };
+  // a refusal for want of the lattice or the row pattern, in a quarter turn with no ruled line: texture's
+  const rowless = (detail: string): GridRefusal => { const r: GridRefusal = { refused: 'no-grid', detail }; if (!ruled(m, lines)) UNRULED.add(r); return r; };
+  if (ch.length < 12) return rowless(`${ch.length} evenly spaced lines`);
   const { lat, maxI, colW, widths, medSpan, lo, hi: ruledHi } = latticeOf(m, ch);
   let hi = ruledHi;
   const lineYs = (i: number): number[] => {
@@ -227,13 +229,13 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false, pi
   const texture = (): GridRefusal | null => {
     const ps: Array<Array<{ y: number; s: number }>> = [];
     for (let a = lo; a + 3 <= hi; a += 7) ps.push(peaks(rowProfile(m, lat(a), lat(Math.min(hi, a + 7)), 0), 0.45, Math.max(3, Math.round(colW * 0.18))));
-    if (ps.filter((p) => p.length > ROW_PEAKS_MAX).length * 2 > ps.length) return { refused: 'no-grid', detail: TEXTURE };
+    if (ps.filter((p) => p.length > ROW_PEAKS_MAX).length * 2 > ps.length) return rowless(TEXTURE);
     let fit = 0;
     for (const p of ps.filter((q) => q.length <= ROW_PEAKS_MAX).sort((a, b) => b.length - a.length)) {
       const md = fitRows(p, h, colW);
       if (md !== null && md.score >= 3 && ++fit >= Math.min(ROW_BLOCKS_MIN, ps.length)) return null;
     }
-    return { refused: 'no-grid', detail: NO_ROWS };
+    return rowless(NO_ROWS);
   };
   // no first column found: no offset tried (more lines than the layout's columns and a week to spare), or none scored
   if (found !== COLS && bestScore === -Infinity && bestOff < lo) return texture() ?? { refused: 'no-grid', detail: `no first column found (${found} evenly spaced lines)` };
@@ -258,10 +260,10 @@ function tryOrientation (full: Raster, turns: 0 | 1 | 2 | 3, moves35 = false, pi
   const profs = blocks.map(([a, b]) => rowProfile(m, V[a], V[b], 0));
   const pks = profs.map((p) => peaks(p, 0.45, Math.max(3, Math.round(colW * 0.18))));
   const mid = pks.map((p, i) => ({ i, n: p.length + p.reduce((a, q) => a + q.s, 0) })).filter(({ i }) => pks[i].length <= ROW_PEAKS_MAX).sort((a, b) => b.n - a.n);
-  if (mid.length === 0) return { refused: 'no-grid', detail: TEXTURE };
+  if (mid.length === 0) return rowless(TEXTURE);
   let model: RowModel | null = null; let ref = -1;
   for (const { i } of mid) { const md = fitRows(pks[i], h, colW); if (md !== null && (model === null || md.score > model.score)) { model = md; ref = i; } }
-  if (model === null || model.score < 3) return { refused: 'no-grid', detail: `row pattern not found (${model?.score.toFixed(1) ?? 'none'})` };
+  if (model === null || model.score < 3) return rowless(`row pattern not found (${model?.score.toFixed(1) ?? 'none'})`);
   const ys: number[][] = blocks.map(() => new Array<number>(HLINES).fill(NaN));
   const slopes: number[][] = blocks.map(() => new Array<number>(HLINES).fill(0));
   const snap = (b: number, r: number, y: number, tol: number): void => {
@@ -528,6 +530,8 @@ const placed = (g: Candidate): boolean => g.numbered >= HEADER_NUMBERS_MIN && g.
 export interface FindGridOptions {
   pastLine?: boolean;
   picture?: Footprint;
+  /** Told of each quarter turn searched, on the picture or on its face-on guess: for tests that count searches rather than time them. */
+  searched?: (on: 'picture' | 'face-on', turns: 0 | 1 | 2 | 3) => void;
 }
 /** The search, then after a refusal with no cut seen, the search again on a face-on guess of a picture shot at a slant. */
 export function findGrid (image: Raster, o: FindGridOptions = {}): Grid | GridRefusal {
@@ -547,6 +551,36 @@ const ROW_BLOCKS_MIN = 2;
 const NO_ROWS = 'row pattern not found (no block of the ruled columns holds a chart\'s rows)';
 /** The search's refusals of a picture that is texture every way round: no face-on search runs on them. */
 const TEXTURED = new WeakSet<GridRefusal>();
+/**
+ * A quarter turn holds a ruled line when one of its lines lies on ink in one stretch of this many times the lines' middle spacing: a
+ * chart's lines run its height or its width (every placed chart 20.5 or more); texture's only a few cells (17.3 at most measured).
+ */
+const RULED_RUN = 16;
+/** Refusals for want of the lattice or the row pattern, of a quarter turn that holds no ruled line: texture too. */
+const UNRULED = new WeakSet<GridRefusal>();
+/** The refusal of a picture whose first two quarter turns are so refused. */
+const NO_RULING = 'row pattern not found (no ruled line either way: texture)';
+
+/** Whether lines of a quarter turn hold a ruled line (`RULED_RUN`). */
+function ruled (m: Maps, lines: VLine[]): boolean {
+  const { w, h, thick } = m;
+  const xs = lines.map((l) => xAt(l, h / 2, h)).sort((a, b) => a - b);
+  const gaps = xs.slice(1).map((x, i) => x - xs[i]).sort((a, b) => a - b);
+  if (gaps.length === 0) return false;
+  const need = RULED_RUN * gaps[gaps.length >> 1];
+  const inked = (x: number, y: number): boolean => x >= 0 && x < w && thick[y * w + x] === 1;
+  for (const l of lines) {
+    let from = 0; let last = -Infinity;
+    for (let y = 0; y < h; y++) {
+      const x = Math.round(xAt(l, y, h));
+      if (!inked(x - 1, y) && !inked(x, y) && !inked(x + 1, y)) continue;
+      if (y - last > 3) from = y;
+      last = y;
+      if (y - from + 1 >= need) return true;
+    }
+  }
+  return false;
+}
 /** The least share of a mesh's segments on a line. */
 const QUALITY_MIN = 0.72;
 /** Every line of a placed mesh lies on the page's horizontal lines this much at least (`rowLines`): a line put between them gives 0. */
@@ -590,7 +624,7 @@ function slanted (image: Raster, o: FindGridOptions): Grid | null {
   const canvas = warp(im, r.H, r.width, r.height);
   const toImage = mul([1 / scale, 0, 0, 0, 1 / scale, 0, 0, 0, 1], invert3(r.H));
   const picture: Footprint = o.picture === undefined ? { H: toImage, width: image.width, height: image.height } : { ...o.picture, H: mul(o.picture.H, toImage) };
-  const g = searchGrid(canvas, { ...o, picture });
+  const g = searchGrid(canvas, { ...o, picture }, true);
   if ('refused' in g || g.cols < COLS || g.rows === 0) return null;
   if (!numbersStart(numberWidths(g)).shown) return null;
   const back = invert3(r.H);
@@ -612,18 +646,21 @@ function slanted (image: Raster, o: FindGridOptions): Grid | null {
   return { template: TEMPLATE, turns: g.turns, page, mesh, cols: g.cols, rows: g.rows, ...(g.covered === undefined ? {} : { covered: g.covered }), quality, lineSupport };
 }
 
-/** Tries the four quarter turns and returns the best lattice when every check passes, else a refusal. */
-function searchGrid (image: Raster, o: FindGridOptions): Grid | GridRefusal {
+/** Tries the four quarter turns and returns the best lattice when every check passes, else a refusal. `faceOn`: on a face-on guess. */
+function searchGrid (image: Raster, o: FindGridOptions, faceOn = false): Grid | GridRefusal {
   let best: Candidate | null = null; let none: GridRefusal | null = null;
   /** `contrast`: for a cut seen on a mesh, its stamps' colour less its descriptions' (positive the page's right way up). */
   interface Cut { detail: string; seen: number; turns: 0 | 1 | 2 | 3; contrast?: number }
   const cuts: Cut[] = [];
   const seeCut = (detail: string, seen: number, turns: 0 | 1 | 2 | 3, contrast?: number): void => { cuts.push({ detail, seen, turns, ...(contrast === undefined ? {} : { contrast }) }); };
-  let textures = 0;
+  let textures = 0; let unruled = 0;
   for (const turns of [0, 1, 2, 3] as const) {
+    // the first two quarter turns without the lattice or the row pattern and with no ruled line: the other two hold the same lines
+    if (turns === 2 && unruled === 2) { const r: GridRefusal = { refused: 'no-grid', detail: NO_RULING }; TEXTURED.add(r); return r; }
+    o.searched?.(faceOn ? 'face-on' : 'picture', turns);
     const g = tryOrientation(image, turns, o.pastLine === true, o.picture);
     if ('refused' in g) {
-      if (g.refused === 'no-grid') { none = g; if (g.detail === TEXTURE || g.detail === NO_ROWS) textures++; } else seeCut(g.detail, g.seen ?? 0, turns);
+      if (g.refused === 'no-grid') { none = g; if (g.detail === TEXTURE || g.detail === NO_ROWS) textures++; if (UNRULED.has(g)) unruled++; } else seeCut(g.detail, g.seen ?? 0, turns);
       continue;
     }
     if (g.leftCut !== null && g.grid.quality >= QUALITY_MIN) seeCut(g.leftCut, g.seen, turns, g.contrast);

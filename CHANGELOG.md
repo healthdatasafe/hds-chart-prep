@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Texture is refused sooner.** Core copy updated (was `2151541`, now `0bd707a`): a picture of coarser texture
+  (cells of 8 to 12 px, or coarse blocks), blocked `no-grid` since 0.5.0, was also searched on a face-on guess, and fine texture
+  in all four quarter turns: 0.7 to 1.7 s for the whole check on a desktop (`cells: 'none'`), over the on-device budget. A quarter
+  turn refused for want of the lattice or the printed row pattern that holds no ruled line (no line on ink over 16 times the lines'
+  spacing; every placed chart measured 20.5 or more) counts as texture; when the first two are, the picture is blocked `no-grid`
+  at once, without the other two or the face-on search. Still `no-grid`, never a cut. On a desktop (load 5 to 6 from other work):
+  texture 0.66 to 1.69 s before, 0.43 to 0.84 s now (the copied finder 0.13 to 0.34 s of it; the rest is the form triage and
+  `chartLike`); a drawn chart 0.54 s, unchanged. `FindGridOptions.searched` (new, in the copied finder) tells each quarter turn
+  searched, for tests that count them.
+
 ## 0.5.1 (2026-12-15)
 
 - **A grid found on a turned copy keeps the picture taken.** Core copy updated (was `017e73e`, now `2151541`):
