@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 (2026-12-16)
+
+- **Core copy at `c7551ee`** (was `0bd707a`). The core's rounds 30 and 30b (`ReadOptions.notVisible`, `Draft.notVisible`,
+  `notVisibleOf`, `cutSeen`, `HeldBy 'outside-picture'`, all behind an option that is off by default) are in the core's reading of a
+  row, which this package does not copy: every copied declaration is token-identical at both commits (174). Only the lock and the
+  `lib` of payloads move (`hds-chart-prep@0.5.3+core.c7551ee`); checks, reports and payloads are otherwise unchanged.
+
 ## 0.5.2 (2026-12-16)
 
 - **Texture is refused sooner.** Core copy updated (was `2151541`, now `0bd707a`): a picture of coarser texture
