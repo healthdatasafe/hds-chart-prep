@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 (2026-12-16)
 
 - **Texture is refused sooner.** Core copy updated (was `2151541`, now `0bd707a`): a picture of coarser texture
   (cells of 8 to 12 px, or coarse blocks), blocked `no-grid` since 0.5.0, was also searched on a face-on guess, and fine texture
