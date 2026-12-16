@@ -47,6 +47,15 @@ test('texture is no grid, never a cut on some side, never a negative count; time
   console.log(times.join('\n'));
 });
 
+test('texture is refused after two quarter turns, without the face-on search (coarser texture ran it, 0.7 to 1.7 s); a drawn chart is searched as before', () => {
+  const runsOf = (picture: Raster): string[] => { const runs: string[] = []; findGrid(picture, { searched: (on, turns) => { runs.push(`${on} ${turns}`); } }); return runs; };
+  for (const [w, h, k, s, coarse] of [[1600, 1100, 4, 0, false], [1600, 1100, 8, 0, false], [1200, 900, 8, 1, false], [1200, 900, 8, 0, true], [1100, 1600, 8, 1, true], [2000, 1400, 10, 1, false]] as Array<[number, number, number, number, boolean]>) {
+    const what = `${w}x${h}, cells of ${k}${coarse ? ', coarse' : ''}, seed ${s}`;
+    assert.deepEqual(runsOf(noise(w, h, k, s, coarse)), ['picture 0', 'picture 1'], what);
+  }
+  assert.deepEqual(runsOf(drawChart().image), ['picture 0', 'picture 1', 'picture 2', 'picture 3']);
+});
+
 test('rows hidden under a sheet inside the picture: not located, said apart from rows past its edge', () => {
   const { image, nodes } = drawChart();
   const p = nodes[0][1][0] - nodes[0][0][0];

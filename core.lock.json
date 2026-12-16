@@ -1,6 +1,6 @@
 {
   "source": "the engine it was extracted from",
-  "commit": "21515417b015cadd1502bfd86f1ceba4566bc554",
+  "commit": "0bd707a49df130a0b53e05df02e84a16c64df8c9",
   "files": {
     "cells.ts": {
       "lerp": "d028c371669f13c88ae54a799690dd5c002a39d68933125f8819dbea3ab8fd76",
@@ -51,7 +51,7 @@
       "pastBottom": "dd7b07b59d65d367bc4e714892dc2a143d7751cfb698b01c129d6163c19e8064",
       "coveredParts": "149a1347195bf67dd450777bc29835f2533ccf7d76e537ade5a6b5e6ff75c869",
       "Candidate": "78439d7642eeacd1dbf500e7779cdc4ca1028321297d46f1048d9845af982c2c",
-      "tryOrientation": "cee61154096ca37307f4e65904dd3005e8a89c1ddf44483f215446691949f13b",
+      "tryOrientation": "91602909574944f36df1a0ec648f33996327d45aaa8fce2df9547b3e8c828968",
       "HEADER_NUMBERS_MIN": "873034088f3454651084bd948b30eed380f3b75ba73e7c006ef18b22566d8130",
       "STAMP_CONTRAST_MIN": "87a6ed9d38631f7520a24782433e8815ecfcb6307fc69bb3c91d7674ea7ef3b0",
       "OVER_TOP_MAX": "f8f205c6a1b1e252c33902abf56516e230d12e62420013356bfd5e0f58dd7426",
@@ -74,13 +74,17 @@
       "column7Label": "43231717fd36a9feaf3c2ce9eb4b35c5fddf3b8d45e6cd84b12130c1478b1250",
       "PICTURE_SIDE": "16be1eb5afcf9dd4cbb9909250c1f6fb58247f02725c8c976587f09b670808aa",
       "placed": "f1f1b341e56a5a14ef8b496ff7cbff30caa014112315385efd6307edb3df663d",
-      "FindGridOptions": "e7609a44cbc2962bb5bcce9d4a9a72c4b6d87c2fc143563bb937ef154608cf66",
+      "FindGridOptions": "17d92ca0323798b73280408d1e48fba0f1786efc6135b8e4cb3bf412b7761546",
       "findGrid": "4c0121864475443dfdc2fa60eb7a4d34321e08b384100d77c58767007e49d07f",
       "ROW_PEAKS_MAX": "ceca66f43928361f4aa9a2673c10f797c1a4047a727c2126d0f31d643d64c974",
       "TEXTURE": "823fa413da0721577629feae59442e186876ff85a3b1b51b8460b6b3f3a482fa",
       "ROW_BLOCKS_MIN": "0417ad9afe85309a0c9be9f8bd33c5611c761e3857ac6e6d2bc52b42dfd213ca",
       "NO_ROWS": "f65a39a53676eb15c12f76a91e9376cce305a529fb57a4a9dbbbc05096c09141",
       "TEXTURED": "3c44a9d7de4789599bd70e22e4dd9ff9ba9ce05bebc068335619fe4f5d02512e",
+      "RULED_RUN": "b39479b87535d0526051571b4c51ec54fb5167324a63baaae24952fa35d659e4",
+      "UNRULED": "b2485e4c200c372bcee247301ef14f0405b0b295b373648d9294583ec10f9ac5",
+      "NO_RULING": "2b4960d06600afbf1a7e48b04ec0073596e1cfb79d5268abadaeeae018fec16d",
+      "ruled": "6a4bd7e2ff0b2d0f769e0a1726bd7abe03f6a6273d1b45bf191cd07346b2493e",
       "QUALITY_MIN": "c8a54a839722049e520dde22f45840eb1ad9218fd8dd8c631a3b2a490b9a95e5",
       "ROW_LINE_MIN": "764c283747a8085ce52e47162f316f652625e7d206cb308ebd8adc10b5a21c63",
       "COVER_LINE": "dbafbc3045b70a74a68af2800c098367d114c179857e809c701956d83dd806a8",
@@ -89,8 +93,8 @@
       "NOT_PROVEN": "a318064e518939d4c674034f34946670698528b78103a8161f69f65af3fb821e",
       "runsOn": "8409ff672a79789e52a4f228f4a89bacaf94f9bdb4700e3e783a5e9ffdad33ba",
       "turnPt": "11da23e6e7bd5443322cc7a22d2d05eabe1ccc1fc556e4c44045252b448483c3",
-      "slanted": "04e85b19422f253802c263a708c1c91d4d1d24a396635f94a75516c73048bf58",
-      "searchGrid": "fd8b718a8531acd51754014fbf8e2384530f40a4229f1a52eed26a5e85edd78d",
+      "slanted": "c60e4c8fbe93dcb29222b868ff6d6d46ee899b0ff6c98652dccbc1d5d8e68b95",
+      "searchGrid": "90f298bca4834e979f9b7eee484515a5dcb441959dc0d37aec595dd80b2c776b",
       "cellQuad": "f5d3fa33b5e771c217566be6bc3a53ee99e783596375c05da48ff89f6a3b95b3"
     },
     "raster.ts": {
@@ -242,7 +246,8 @@
         "support",
         "verticalLines",
         "xAt",
-        "Maps"
+        "Maps",
+        "VLine"
       ],
       "./perspective.ts": [
         "rectifier",
