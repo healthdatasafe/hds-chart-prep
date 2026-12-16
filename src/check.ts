@@ -6,6 +6,7 @@ import { triage } from './core/triage.ts';
 import { cellMap } from './cell-map.ts';
 import type { CellMap } from './cell-map.ts';
 import { engineOf } from './engine.ts';
+import type { TemplateEngine } from './engine.ts';
 import { gridFacts } from './facts.ts';
 import { gates, pagePaper } from './gates.ts';
 import { apply, footprintOf, nodesOf, pictureSide, skewOf, toPicture } from './geometry.ts';
@@ -60,11 +61,26 @@ const FORM_PER_PROBE = 80;
 export interface FormRefusal { refused: 'form-not-supported'; form: 'marquette'; margin: number }
 export const isFormRefusal = (x: unknown): x is FormRefusal => typeof x === 'object' && x !== null && (x as { refused?: unknown }).refused === 'form-not-supported';
 
+/**
+ * Refusals of the core's texture exit: the search stopped after the picture's first two quarter turns, with no face-on search, for
+ * want of any ruled line either way. A chart's lines run its height or its width, so such a page is reported as no chart without
+ * `chartLike` (0.1 to 0.25 s on desktop).
+ */
+const UNRULED = new WeakSet<GridRefusal>();
+
+/** The search, its refusal marked when it is the texture exit (told by the quarter turns it searched). */
+function searchOf (engine: TemplateEngine, raster: Raster, o?: FindGridOptions): Grid | GridRefusal {
+  let picture = 0; let faceOn = 0;
+  const g = engine.findGrid(raster, { ...o, searched: (on) => { if (on === 'face-on') faceOn++; else picture++; } });
+  if ('refused' in g && picture === 2 && faceOn === 0) UNRULED.add(g);
+  return g;
+}
+
 /** The form of a raster, then the grid of it in one of its four quarter turns, or a refusal. The raster is not shrunk here. */
 export function locate (raster: Raster, options: { template?: Template } = {}): Grid | GridRefusal | FormRefusal {
   const t = triage(raster);
   if (t.form === 'marquette') return { refused: 'form-not-supported', form: 'marquette', margin: t.margin };
-  return engineOf(options.template ?? FC_35X6).findGrid(raster);
+  return searchOf(engineOf(options.template ?? FC_35X6), raster);
 }
 
 /**
@@ -189,7 +205,7 @@ export function runCheck (raster: Raster, options: CheckOptions = {}, onStage: (
   a = now();
   // what a search takes, learnt as they run: the prediction may be short on a busy device
   let cost = predicted;
-  const find = (r: Raster, o?: FindGridOptions): Grid | GridRefusal => { const from = now(); const g = engine.findGrid(r, o); cost = Math.max(cost, now() - from); return g; };
+  const find = (r: Raster, o?: FindGridOptions): Grid | GridRefusal => { const from = now(); const g = searchOf(engine, r, o); cost = Math.max(cost, now() - from); return g; };
   let turned: Turned = { located: (given as Grid | GridRefusal | undefined) ?? find(work) };
   if (options.located === undefined && cost <= left()) {
     const again = secondLook(raster, turned.located, workSide, find);
@@ -206,7 +222,7 @@ export function runCheck (raster: Raster, options: CheckOptions = {}, onStage: (
     else if (turned.refusedAt !== undefined && Math.abs(turned.estimateDeg ?? 0) >= thresholds.tiltBlock) {
       known.tilted = turned.refusedAt.refusal;
       known.chart = engine.chartLike(turned.refusedAt.image, turned.refusedAt.refusal).verdict;
-    } else if (located.refused === 'no-grid') known.chart = engine.chartLike(work, located).verdict;
+    } else if (located.refused === 'no-grid') known.chart = UNRULED.has(located) ? 'not-chart' : engine.chartLike(work, located).verdict;
     known.ms.grid = now() - a;
     stage('grid');
     return result;
