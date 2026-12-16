@@ -11,6 +11,12 @@
   texture 0.66 to 1.69 s before, 0.43 to 0.84 s now (the copied finder 0.13 to 0.34 s of it; the rest is the form triage and
   `chartLike`); a drawn chart 0.54 s, unchanged. `FindGridOptions.searched` (new, in the copied finder) tells each quarter turn
   searched, for tests that count them.
+- **Texture is said to be no chart, without `chartLike`.** When the search stops at that texture exit (told by the quarter turns
+  it searched: the first two of the picture, no face-on), the check no longer runs `chartLike` (0.1 to 0.25 s): a chart's lines run
+  its height or its width, so a picture with no ruled line either way is reported as no chart (`not-a-chart`, still `block`).
+  Texture was `no-grid` before (`chartLike` saw its short lines as `chart` or `doubt`); a blank page stays `not-a-chart`, and a
+  refusal of a page with ruled lines still runs `chartLike`. The form triage still runs: the report tells the form. On a desktop
+  (load 6.6 to 7.7): texture 0.45 to 0.90 s before, 0.32 to 0.65 s now; a drawn chart 0.57 to 0.64 s, unchanged.
 
 ## 0.5.1 (2026-12-15)
 

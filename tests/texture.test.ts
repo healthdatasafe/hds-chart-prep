@@ -6,9 +6,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findGrid } from '../src/core/grid.ts';
 import type { Raster } from '../src/core/raster.ts';
+import { engineOf } from '../src/engine.ts';
 import { runCheck } from '../src/index.ts';
 import type { Check, CheckCode, QualityReport } from '../src/index.ts';
-import { inPerspective } from './helpers/degrade.ts';
+import { FC_35X6 } from '../src/template.ts';
+import { blank, inPerspective } from './helpers/degrade.ts';
 import { drawChart } from './helpers/draw-chart.ts';
 
 const of = (r: QualityReport, code: CheckCode): Check => r.checks.find((c) => c.code === code) as Check;
@@ -54,6 +56,32 @@ test('texture is refused after two quarter turns, without the face-on search (co
     assert.deepEqual(runsOf(noise(w, h, k, s, coarse)), ['picture 0', 'picture 1'], what);
   }
   assert.deepEqual(runsOf(drawChart().image), ['picture 0', 'picture 1', 'picture 2', 'picture 3']);
+});
+
+test('after the texture exit the check says no chart without chartLike; a refusal with ruled lines still runs it', () => {
+  const engine = engineOf(FC_35X6); const own = engine.chartLike; let calls = 0;
+  engine.chartLike = (...a) => { calls++; return own(...a); };
+  const look = (picture: Raster): QualityReport => { calls = 0; return runCheck(picture, { budgetMs: 0, cells: 'none' }).report; };
+  try {
+    for (const [w, h, k, s, coarse] of [[1600, 1100, 4, 0, false], [1200, 900, 8, 0, true], [1100, 1600, 8, 1, true]] as Array<[number, number, number, number, boolean]>) {
+      const what = `${w}x${h}, cells of ${k}${coarse ? ', coarse' : ''}, seed ${s}`;
+      const r = look(noise(w, h, k, s, coarse));
+      assert.equal(calls, 0, what);
+      assert.deepEqual([r.verdict, r.messages, of(r, 'no-grid').level], ['block', [{ code: 'not-a-chart' }], 'pass'], what);
+    }
+    assert.deepEqual([look(blank(900, 700)).messages, calls], [[{ code: 'not-a-chart' }], 0]);
+    // a ruled page with text along its rules: lines either way, so the whole search and chartLike run
+    const ruled = blank(1500, 1100);
+    for (let y = 60; y < 1060; y += 44) {
+      ruled.data.fill(40, (y * 1500 + 80) * 4, (y * 1500 + 1420) * 4);
+      for (let x = 100; x < 1300; x += 14) for (let j = 12; j < 26; j += 4) ruled.data.fill(60, ((y + j) * 1500 + x) * 4, ((y + j) * 1500 + x + 9) * 4);
+    }
+    const r = look(ruled);
+    assert.equal(calls, 1);
+    assert.deepEqual([r.verdict, r.messages], ['block', [{ code: 'not-a-chart' }]]);
+  } finally {
+    engine.chartLike = own;
+  }
 });
 
 test('rows hidden under a sheet inside the picture: not located, said apart from rows past its edge', () => {
